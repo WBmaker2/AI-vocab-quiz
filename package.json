@@ -1,7 +1,7 @@
 {
   "name": "talking-vocab-quiz",
   "private": true,
-  "version": "1.20.0",
+  "version": "1.21.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -38,6 +38,7 @@
     "vite": "^7.3.6"
   },
   "overrides": {
-    "@grpc/grpc-js": "^1.14.6"
+    "@grpc/grpc-js": "^1.14.6",
+    "websocket-driver": "^0.8.3"
   }
 }

@@ -2,6 +2,7 @@ import { MicLevelMeter } from "./MicLevelMeter.jsx";
 import { getStatusMessage } from "./speakingMessages.js";
 import { ProgressBar } from "../ProgressBar.jsx";
 import { ScoreBoard } from "../ScoreBoard.jsx";
+import { SpeechVoiceWarning } from "../SpeechVoiceWarning.jsx";
 import { WordImage } from "../WordImage.jsx";
 
 export function SpeakingReviewCard({
@@ -44,11 +45,13 @@ export function SpeakingReviewCard({
             <button
               className="secondary-button gi-pulse"
               onClick={onReplayWord}
-              disabled={!speech.supported}
+              disabled={isSpeaking}
             >
               {isSpeaking ? "읽는 중..." : "원어민 발음 듣기"}
             </button>
           </div>
+
+          <SpeechVoiceWarning speech={speech} pronunciation={pronunciation} />
 
           <div className="speaking-word-card">
             <WordImage item={reviewQuestion} />

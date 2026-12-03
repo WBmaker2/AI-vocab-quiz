@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  fetchPronunciationUrl,
   getSharedPronunciationCache,
   normalizePronunciationWord,
-  playPronunciationUrl,
+  playPronunciationAudio,
   preloadPronunciationUrls,
   unlockBrowserAudio,
 } from "../utils/pronunciationAudio.js";
@@ -38,20 +37,15 @@ export function usePronunciation(speech) {
     }
 
     try {
-      await speechRef.current?.ensureVoicesReady?.();
+      await speechRef.current?.ensureVoicesReady?.(2500);
     } catch {
       // 음성 목록 실패해도 MP3가 있으면 진행 가능하다.
     }
 
-    // 제스처 안에서 1회 짧게 TTS를 깨운다. 실패해도 MP3 경로가 있다.
     try {
-      await speechRef.current?.speakAsync?.("hello", { volume: 0.01 });
+      speechRef.current?.warmup?.();
     } catch {
-      try {
-        speechRef.current?.warmup?.();
-      } catch {
-        // 무시
-      }
+      // 워밍업 실패는 무시한다.
     }
 
     setUnlocked(true);
@@ -76,7 +70,6 @@ export function usePronunciation(speech) {
       const result = await preloadPronunciationUrls(list, {
         cache: cacheRef.current,
         limit: PRELOAD_LIMIT,
-        concurrency: 3,
       });
       setReady(true);
       return result;
@@ -130,62 +123,52 @@ export function usePronunciation(speech) {
       }
 
       setLastError("");
+      setLastSource("");
       setPlaying(true);
 
       const volume = options.volume ?? 1;
       const rate = options.rate;
       const allowTts = options.allowTtsFallback ?? true;
 
-      // 1순위: MP3 원어민 음원
       try {
-        let url = "";
+        // 1순위: 무료 온라인 원어민 음원 (Youdao -> Google Dictionary 순서)
+        // 첫 음원이 404·차단·재생 실패면 다음 음원을 자동으로 시도한다.
+        const played = await playPronunciationAudio(text, { volume }).catch(
+          () => null,
+        );
 
-        const normalized = normalizePronunciationWord(text);
-        const cached = cacheRef.current.get(normalized.split(" ")[0]);
-
-        if (cached) {
-          url = String(cached);
-        } else {
-          url = await fetchPronunciationUrl(text, {
-            cache: cacheRef.current,
-          });
-        }
-
-        if (url) {
-          await playPronunciationUrl(url, { volume });
+        if (played) {
           setLastSource("mp3");
-          setPlaying(false);
           return true;
         }
-      } catch {
-        // MP3 실패는 TTS 폴백으로 이어진다.
-      }
 
-      // 2순위: 브라우저 TTS
-      if (allowTts) {
-        const attempts = Math.max(1, options.retries ?? 2);
+        // 2순위: 브라우저 TTS
+        if (allowTts) {
+          const attempts = Math.max(1, options.retries ?? 2);
 
-        for (let attempt = 0; attempt < attempts; attempt += 1) {
-          try {
-            await playTtsFallback(text, { volume, rate });
-            setLastSource("tts");
-            setPlaying(false);
-            return true;
-          } catch (error) {
-            if (attempt === attempts - 1) {
-              setLastError(error instanceof Error ? error.message : "tts-failed");
-            } else {
-              await new Promise((resolve) => setTimeout(resolve, 350));
+          for (let attempt = 0; attempt < attempts; attempt += 1) {
+            try {
+              await playTtsFallback(text, { volume, rate });
+              setLastSource("tts");
+              return true;
+            } catch (error) {
+              if (attempt === attempts - 1) {
+                setLastError(error instanceof Error ? error.message : "tts-failed");
+              } else {
+                await new Promise((resolve) => setTimeout(resolve, 350));
+              }
             }
           }
         }
-      }
 
-      setPlaying(false);
-      if (!allowTts) {
-        setLastError("mp3-failed");
+        if (!allowTts) {
+          setLastError("mp3-failed");
+        }
+
+        return false;
+      } finally {
+        setPlaying(false);
       }
-      return false;
     },
     [playTtsFallback],
   );

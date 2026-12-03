@@ -12,8 +12,7 @@ import { useSpeechSynthesis } from "./hooks/useSpeechSynthesis.js";
 import { useVocabularyLibrary } from "./hooks/useVocabularyLibrary.js";
 import { getAppChromeLayout } from "./utils/appChrome.js";
 import {
-  fetchPronunciationUrl,
-  playPronunciationUrl,
+  playPronunciationAudio,
 } from "./utils/pronunciationAudio.js";
 
 function lazyNamed(importer, exportName) {
@@ -162,12 +161,11 @@ function App() {
       return;
     }
 
-    // 빙고 호출도 원어민 MP3 우선, 실패 시 기존 TTS 폴백.
+    // 빙고 호출도 온라인 원어민 MP3 우선, 실패 시 기존 TTS 폴백.
     try {
-      const url = await fetchPronunciationUrl(word);
+      const played = await playPronunciationAudio(word);
 
-      if (url) {
-        await playPronunciationUrl(url);
+      if (played) {
         return;
       }
     } catch {

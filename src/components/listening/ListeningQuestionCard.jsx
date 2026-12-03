@@ -43,7 +43,7 @@ export function ListeningQuestionCard({
             <button
               className="secondary-button gi-pulse"
               onClick={onReplay}
-              disabled={!speech.supported}
+              disabled={isSpeaking}
             >
               {isSpeaking ? "읽는 중..." : "다시 듣기"}
             </button>
