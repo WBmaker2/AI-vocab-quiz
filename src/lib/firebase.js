@@ -61,10 +61,27 @@ export {
   deleteTeacherVocabularySetsForGrade,
   listTeachersForSchool,
   listPublishedUnitsForTeacher,
+  listPublishedCurriculumUnits,
+  fetchPublishedCurriculumVocabularySet,
+  pickPublishedCurriculumSet,
   searchPublishedPublisherSources,
   fetchPublishedPublisherSourceUnits,
   fetchPublishedVocabularySet,
 } from "./firebaseVocabulary.js";
+export {
+  SENTENCE_SETS_COLLECTION,
+  createSentenceSetId,
+  listTeacherSentenceCatalog,
+  fetchTeacherSentenceSet,
+  listPublishedSentenceUnitsForTeacher,
+  listPublishedSentenceUnitsForCurriculum,
+  fetchPublishedSentenceSet,
+  fetchPublishedSentenceSetForCurriculum,
+  pickPublishedSentenceSet,
+  deleteTeacherSentenceSet,
+  prepareSentenceSetWrites,
+  saveTeacherSentenceSetsBatch,
+} from "./firebaseSentenceSets.js";
 export {
   fetchMatchingLeaderboards,
   fetchFishingLeaderboards,

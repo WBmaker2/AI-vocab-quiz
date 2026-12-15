@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
+import { CURRICULUM } from "../constants/curriculum.js";
 import {
-  deleteTeacherAccountData,
-  findOrCreateSchool,
   getCurrentUser,
   getTeacherProfile,
   isFirebaseConfigured,
-  searchSchoolsByName,
   signInWithGoogle,
   signOutCurrentUser,
   subscribeToAuthChanges,
@@ -13,16 +11,15 @@ import {
   upsertTeacherProfile,
 } from "../lib/firebase.js";
 import { formatAppError } from "../utils/appError.js";
+import { useStudentSentenceLibrary } from "./student/useStudentSentenceLibrary.js";
 import { useStudentSetLoader } from "./student/useStudentSetLoader.js";
 import { useTeacherBingoPreparation } from "./teacher/useTeacherBingoPreparation.js";
 import { useTeacherLeaderboards } from "./teacher/useTeacherLeaderboards.js";
+import { useTeacherSentenceManager } from "./teacher/useTeacherSentenceManager.js";
 import { useTeacherSetManager } from "./teacher/useTeacherSetManager.js";
 
 const EMPTY_ONBOARDING = {
-  schoolName: "",
   teacherName: "",
-  suggestions: [],
-  searching: false,
   saving: false,
   status: "",
   error: "",
@@ -54,7 +51,7 @@ export function useVocabularyLibrary() {
   });
   const teacherLeaderboard = useTeacherLeaderboards({
     userId,
-    schoolId: teacherProfile?.schoolId ?? "",
+    schoolId: CURRICULUM.scopeId,
     grade: teacherSet.selection.grade,
     formatErrorMessage: normalizeErrorMessage,
   });
@@ -74,6 +71,17 @@ export function useVocabularyLibrary() {
     isTeacherSetSaveRevisionCurrent: teacherSet.isTeacherSetSaveRevisionCurrent,
     queueTeacherSetSave: teacherSet.queueTeacherSetSave,
     setTeacherDirty: teacherSet.setTeacherDirty,
+  });
+  const studentSentence = useStudentSentenceLibrary({
+    selection: student.selection,
+    formatErrorMessage: normalizeErrorMessage,
+  });
+  const teacherSentence = useTeacherSentenceManager({
+    userId,
+    teacherProfile,
+    vocabularyCatalog: teacherSet.teacherCatalog,
+    defaultGrade: teacherSet.teacherSelection.grade,
+    formatErrorMessage: normalizeErrorMessage,
   });
 
   useEffect(() => {
@@ -142,7 +150,6 @@ export function useVocabularyLibrary() {
           if (profile) {
             setOnboarding((current) => ({
               ...current,
-              schoolName: profile.schoolName,
               teacherName: profile.teacherName,
               status: "",
               error: "",
@@ -171,51 +178,6 @@ export function useVocabularyLibrary() {
       cancelled = true;
     };
   }, [userId]);
-
-  useEffect(() => {
-    if (!isFirebaseConfigured || !userId) {
-      return undefined;
-    }
-
-    const schoolName = onboarding.schoolName.trim();
-    if (schoolName.length < 2) {
-      setOnboarding((current) => ({
-        ...current,
-        suggestions: [],
-        searching: false,
-      }));
-      return undefined;
-    }
-
-    let cancelled = false;
-    const timeoutId = window.setTimeout(async () => {
-      setOnboarding((current) => ({ ...current, searching: true }));
-
-      try {
-        const suggestions = await searchSchoolsByName(schoolName);
-        if (!cancelled) {
-          setOnboarding((current) => ({
-            ...current,
-            suggestions,
-            searching: false,
-          }));
-        }
-      } catch {
-        if (!cancelled) {
-          setOnboarding((current) => ({
-            ...current,
-            suggestions: [],
-            searching: false,
-          }));
-        }
-      }
-    }, 250);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [onboarding.schoolName, userId]);
 
   async function beginGoogleSignIn() {
     if (!isFirebaseConfigured) {
@@ -252,23 +214,10 @@ export function useVocabularyLibrary() {
     }));
   }
 
-  function chooseOnboardingSchool(school) {
-    setOnboarding((current) => ({
-      ...current,
-      schoolName: school.name,
-      suggestions: [],
-      status: "",
-      error: "",
-    }));
-  }
-
   function resetOnboardingToProfile() {
     setOnboarding((current) => ({
       ...current,
-      schoolName: teacherProfile?.schoolName ?? "",
       teacherName: teacherProfile?.teacherName ?? "",
-      suggestions: [],
-      searching: false,
       saving: false,
       status: "",
       error: "",
@@ -281,13 +230,12 @@ export function useVocabularyLibrary() {
       return false;
     }
 
-    const schoolName = onboarding.schoolName.trim();
     const teacherName = onboarding.teacherName.trim();
 
-    if (!userId || !schoolName || !teacherName) {
+    if (!userId || !teacherName) {
       setOnboarding((current) => ({
         ...current,
-        error: "학교 이름과 선생님 이름을 모두 입력하세요.",
+        error: "관리자 이름을 입력하세요.",
       }));
       return false;
     }
@@ -300,12 +248,13 @@ export function useVocabularyLibrary() {
     }));
 
     try {
-      const school = await findOrCreateSchool(schoolName);
+      const schoolId = teacherProfile?.schoolId || CURRICULUM.scopeId;
+      const schoolName = teacherProfile?.schoolName || CURRICULUM.scopeName;
       const savedProfile = await upsertTeacherProfile({
         userId,
         teacherName,
-        schoolId: school.id,
-        schoolName: school.name,
+        schoolId,
+        schoolName,
         gradePublishers: teacherProfile?.gradePublishers ?? {},
       });
 
@@ -313,20 +262,18 @@ export function useVocabularyLibrary() {
         await syncTeacherVocabularyMetadata({
           userId,
           teacherName,
-          schoolId: school.id,
-          schoolName: school.name,
+          schoolId,
+          schoolName,
         });
       }
-      await student.refreshFeaturedSchools();
 
       const profile = await getTeacherProfile(userId);
       setTeacherProfile(profile);
       setOnboarding((current) => ({
         ...current,
-        suggestions: [],
         saving: false,
         status: savedProfile.isActive
-          ? "선생님 정보를 저장했습니다."
+          ? "관리자 이름을 저장했습니다."
           : "승인 요청이 저장되었습니다. 관리자 승인을 기다려 주세요.",
         error: "",
       }));
@@ -337,59 +284,7 @@ export function useVocabularyLibrary() {
         saving: false,
         error: normalizeErrorMessage(
           error,
-          "선생님 정보를 저장하지 못했습니다.",
-        ),
-      }));
-      return false;
-    }
-  }
-
-  async function deleteTeacherProfile(mode = "teacher") {
-    if (!isFirebaseConfigured || !userId || !teacherProfile) {
-      setOnboarding((current) => ({
-        ...current,
-        error: "삭제할 선생님 정보가 없습니다.",
-      }));
-      return false;
-    }
-
-    setOnboarding((current) => ({
-      ...current,
-      saving: true,
-      error: "",
-      status: "",
-    }));
-
-    const preservedTeacherName =
-      mode === "school" ? teacherProfile.teacherName : "";
-
-    try {
-      await deleteTeacherAccountData(userId);
-
-      setTeacherProfile(null);
-      setOnboarding((current) => ({
-        ...current,
-        schoolName: "",
-        teacherName: preservedTeacherName,
-        suggestions: [],
-        searching: false,
-        saving: false,
-        status:
-          mode === "school"
-            ? "학교 정보를 삭제했습니다. 학교 이름을 다시 등록하세요."
-            : "선생님 정보를 삭제했습니다. 다시 등록할 수 있습니다.",
-        error: "",
-      }));
-
-      await student.refreshFeaturedSchools();
-      return true;
-    } catch (error) {
-      setOnboarding((current) => ({
-        ...current,
-        saving: false,
-        error: normalizeErrorMessage(
-          error,
-          "선생님 정보를 삭제하지 못했습니다.",
+          "관리자 정보를 저장하지 못했습니다.",
         ),
       }));
       return false;
@@ -404,6 +299,20 @@ export function useVocabularyLibrary() {
   const requiresTeacherApproval = Boolean(
     teacherProfile && teacherProfile.isActive !== true,
   );
+
+  async function loadStudentSet() {
+    const requestSelection = { ...student.selection };
+
+    const [vocabularyResult] = await Promise.all([
+      student.loadSet(),
+      studentSentence.loadForVocabularySet({
+        grade: requestSelection.grade,
+        unit: requestSelection.unit,
+      }),
+    ]);
+
+    return vocabularyResult;
+  }
 
   return {
     remoteConfigured: isFirebaseConfigured,
@@ -424,11 +333,8 @@ export function useVocabularyLibrary() {
       onboarding: {
         ...onboarding,
         updateField: updateOnboardingField,
-        chooseSchool: chooseOnboardingSchool,
         resetToProfile: resetOnboardingToProfile,
         save: saveTeacherOnboarding,
-        deleteTeacher: () => deleteTeacherProfile("teacher"),
-        deleteSchool: () => deleteTeacherProfile("school"),
       },
       selection: teacherSet.selection,
       items: teacherSet.items,
@@ -449,10 +355,10 @@ export function useVocabularyLibrary() {
       copyError: teacherSet.copyError,
       leaderboard: teacherLeaderboard,
       bingo: teacherBingo,
+      sentence: teacherSentence,
       units: teacherBingo.availableUnits,
       catalogEntry: teacherSet.catalogEntry,
       updateSelection: teacherSet.updateSelection,
-      updatePublisher: teacherSet.updatePublisher,
       setPublished: teacherSet.setPublished,
       loadSet: teacherSet.loadSet,
       saveSet: teacherSet.saveSet,
@@ -467,6 +373,10 @@ export function useVocabularyLibrary() {
       removeItem: teacherSet.removeItem,
       clearItems: teacherSet.clearItems,
     },
-    student,
+    student: {
+      ...student,
+      loadSet: loadStudentSet,
+      sentence: studentSentence,
+    },
   };
 }

@@ -206,6 +206,166 @@ async function run() {
         },
       },
       {
+        name: "sentence-order",
+        activity: "sentence-order",
+        action: async (page) => {
+          await page.getByRole("heading", { name: "문장 듣기 준비" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "소리 켜고 시작하기" }).click();
+          await page.locator(".sentence-bank-zone").waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          const bank = page.locator(".sentence-bank-zone");
+          const answer = page.locator(".sentence-answer-zone");
+          const confirmButton = page.getByRole("button", { name: "확인" });
+
+          if (!(await confirmButton.isDisabled())) {
+            throw new Error("확인 button should be disabled before all cards are placed.");
+          }
+
+          for (const name of ["like", "I", "apples", "마침표 (.)"]) {
+            await bank.getByRole("button", { name, exact: true }).click();
+          }
+          await confirmButton.click();
+          await page.getByText("아직 순서가 맞지 않아요.", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          for (const name of ["like", "I", "apples", "마침표 (.)"]) {
+            await answer.getByRole("button", { name, exact: true }).click();
+          }
+          for (const name of ["I", "like", "apples", "마침표 (.)"]) {
+            await bank.getByRole("button", { name, exact: true }).click();
+          }
+          await confirmButton.click();
+          await page.getByText("정답이에요!", { exact: false }).first().waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "결과 보기" }).click();
+          await page.getByRole("heading", { name: "문장 순서 맞추기 완료" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.locator(".sentence-order-result-card").waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+        },
+      },
+      {
+        name: "sentence-pronounce",
+        activity: "sentence-pronounce",
+        action: async (page) => {
+          await page.getByRole("heading", { name: "문장 듣기 준비" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "소리 켜고 시작하기" }).click();
+          await page.locator(".sentence-bank-zone").waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          const bank = page.locator(".sentence-bank-zone");
+          for (const name of ["I", "like", "apples", "마침표 (.)"]) {
+            await bank.getByRole("button", { name, exact: true }).click();
+          }
+          await page.getByRole("button", { name: "확인" }).click();
+          await page.getByText("정답이에요!", { exact: false }).first().waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          await page.getByRole("button", { name: "발음 도전하기" }).click();
+          await page.getByRole("heading", { name: "발음 도전하기" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "마이크로 말하기" }).click();
+          await page.getByText("100점", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByText("훌륭해요!", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "결과 보기" }).click();
+          await page.getByRole("heading", { name: "문장 순서 맞추기 완료" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+        },
+      },
+      {
+        name: "sentence-launch",
+        activity: "sentence-launch",
+        action: async (page) => {
+          await page.getByRole("heading", { name: "학생 활동 시작" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "문장 순서 맞추기" }).click();
+          await page.getByRole("heading", { name: "문장 순서 맞추기에 사용할 단원 선택" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "1개 단원 · 3문장으로 시작" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page
+            .locator(".sentence-unit-grid label")
+            .filter({ hasText: "2단원 · 2문장" })
+            .locator("input")
+            .check();
+          await page.getByRole("button", { name: "2개 단원 · 5문장으로 시작" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+        },
+      },
+      {
+        name: "teacher-sentence",
+        activity: "teacher-sentence",
+        action: async (page) => {
+          await page.getByRole("heading", { name: "문장 순서 맞추기 문제 등록" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          const textarea = page.getByLabel("새 문장 입력 (한 줄에 한 문장씩)");
+          await textarea.fill("I like apples");
+          await page.getByRole("button", { name: "문장 추가" }).click();
+          await page.locator(".sentence-error-list").waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          await textarea.fill("I like apples.");
+          await page.getByRole("button", { name: "문장 추가" }).click();
+          await page.getByText("문장 1개를 목록에 추가했습니다.", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          await page.getByRole("button", { name: "일괄 등록" }).click();
+          await page.getByText("등록 범위", { exact: true }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "한 번에 저장" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+        },
+      },
+      {
         name: "dictation",
         activity: "dictation",
         action: async (page) => {
@@ -254,13 +414,14 @@ async function run() {
         name: "teacher",
         activity: "teacher",
         action: async (page) => {
-          await page.getByRole("heading", { name: "내 단어 세트 관리" }).waitFor({
+          await page.getByRole("heading", { name: "YBM(최) 교과 학습 자료 관리" }).waitFor({
             state: "visible",
             timeout: REQUIRED_UI_TIMEOUT_MS,
           });
 
           const tabs = [
             ["일괄 등록", "엑셀로 단원 일괄 등록"],
+            ["문장 순서", "문장 순서 맞추기 문제 등록"],
             ["학급 빙고", "학생 공개와 학급 빙고"],
             ["리더보드", "리더보드 관리"],
             ["기본 관리", "학년과 단원 선택"],

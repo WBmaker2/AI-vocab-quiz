@@ -4,12 +4,16 @@
 
 Use Firebase as the shared backend while keeping the product behavior:
 
-- teachers sign in with Google
-- first-time teachers register school name and teacher name, then wait for
+- the app is a dedicated learning resource for
+  `초등학교 3~6학년 영어 YBM(최) 교과서`
+- admins sign in with Google, register an admin name, then wait for
   project-admin approval
-- each teacher owns only their own vocabulary sets
-- students enter through `school -> teacher -> grade -> unit`
-- students can read only published sets
+- each admin owns their own vocabulary sets and sentence sets
+- students enter directly through `grade -> unit` (no school or teacher
+  selection) and load only published `와이비엠 최희경` vocabulary sets and
+  published sentence sets
+- schools and school strings remain in legacy/admin documents only; they are
+  no longer selected on the landing page
 
 ## Firebase services
 
@@ -43,8 +47,8 @@ Document fields:
 
 Purpose:
 
-- school search source for students
-- school reference for teacher onboarding
+- legacy school directory from the previous multi-school version
+- no longer used by student landing or admin onboarding
 
 ### `teachers`
 
@@ -63,8 +67,8 @@ Document fields:
 
 Purpose:
 
-- public teacher selection for students
-- owner profile for teacher dashboard
+- curriculum admin profile (display name and approval state)
+- owner profile for the learning-material admin dashboard
 - approval source of truth: new profiles use `isActive: false`, and only a
   trusted Firebase Console/Admin SDK operation may activate them
 
@@ -94,6 +98,46 @@ Document fields:
 Writes require an active owner teacher whose bound `schoolId` and
 `schoolName` match the set. Existing documents cannot move to another owner
 or school.
+
+### `sentenceSets`
+
+Document id:
+
+- deterministic key from `ownerUid + grade + unit` (same encoding as
+  `vocabularySets`)
+
+Document fields:
+
+- `ownerUid`
+- `schoolId`
+- `schoolName`
+- `teacherName`
+- `grade`
+- `unit`
+- `published`
+- `sourceType` (`manual` or `bulk`)
+- `items`
+- `updatedAt`
+
+Each item inside `sentenceSets.items`:
+
+- `id`
+- `order`
+- `text` (canonical sentence including final `.`, `?`, or `!`)
+- `tokens` (word tokens plus punctuation tokens, including the final sentence
+  punctuation)
+- `createdAt`
+
+Purpose:
+
+- store core sentences for the `문장 순서 맞추기` activity separately from
+  vocabulary sets
+- allow single-unit editing and multi-unit/grade-wide batch saves
+- expose only published sentence sets to students; unpublished sets are
+  readable only by their signed-in owner teacher
+
+Rules enforce active ownership, bound school identity, immutable owner/school
+fields, item counts of 1-30, and `sourceType` values of `manual` or `bulk`.
 
 ### `studentProfiles`
 
@@ -153,16 +197,33 @@ Each item inside `vocabularySets.items`:
 - Auth state from Firebase Auth
 - Teacher profile from `teachers/{uid}`
 - Teacher set catalog from Firestore query `where("ownerUid", "==", uid)`
+- Teacher sentence catalog from `sentenceSets` query `where("ownerUid", "==", uid)`
 - Teacher set detail from deterministic document id
+- Teacher sentence saves use one deterministic document write per unit, or one
+  Firestore batch for multi-unit/grade-wide saves
 
 ### Student
 
-- School search from `schools` using prefix query on `normalizedName`
-- Teacher list from `teachers` filtered by `schoolId`
-- Unit list from `vocabularySets` filtered by `ownerUid` and then reduced client-side to published units for the selected grade
-- Set detail from deterministic document id, then check `published === true`
-- Independent request generations prevent older school, teacher, unit, or set
-  responses from overwriting a newer student selection.
+- No school or teacher lookup is performed on the landing page.
+- Unit list: `vocabularySets` where `published == true`,
+  `grade == selectedGrade`, and `publisher == CURRICULUM.publisher`
+  (`와이비엠 최희경`), reduced to unique units sorted numerically
+- Vocabulary set: `vocabularySets` where `published == true`, `grade`,
+  `unit`, and `publisher == CURRICULUM.publisher`; if legacy duplicates exist,
+  the most recently updated published set wins
+- At the same time as the vocabulary load, the matching published sentence set
+  for the same grade and unit and the published sentence unit list for the
+  grade are fetched from `sentenceSets`
+- The sentence unit belonging to the loaded vocabulary set is preselected in
+  the sentence-order unit checkbox panel. Other published units in the same
+  grade can be checked and are fetched when the student starts the activity
+- Only `published === true` sentence sets are used; missing or unpublished
+  sentence sets leave the vocabulary set loaded and show guidance or hide that
+  unit from the sentence checklist
+- Leaderboard, personal progress, weak-word reports, and bingo contexts use
+  the single curriculum scope `ybm-choi-curriculum`
+- Independent request generations prevent older unit or set responses from
+  overwriting a newer student selection.
 
 ## Spreadsheet import
 
@@ -186,15 +247,25 @@ Each item inside `vocabularySets.items`:
 
 ### Constraints
 
-- school search should be prefix-oriented, not full text search
+- the app now targets one textbook (`와이비엠 최희경`), so student queries
+  filter on that publisher rather than asking students to choose a school,
+  teacher, or publisher
+- sentence sets do not duplicate the publisher field; because only the YBM(최)
+  curriculum is registered, public sentence sets are resolved by grade and
+  unit, preferring the most recently updated published set
 - Firestore document size is limited to 1 MiB, so unit word lists should stay modest
-- teacher list is per school, not full text teacher search by default
 
 ## Acceptance checks
 
-1. A teacher can sign in with Google and create a pending teacher profile.
-2. Only an approved active teacher can save and publish sets bound to their
-   school identity.
-3. A student can search a school, choose a teacher, grade, and unit.
+1. An admin can sign in with Google and create a pending admin profile with a
+   display name.
+2. Only an approved active admin can save and publish sets bound to their
+   account identity.
+3. A student can choose a grade and unit directly on the landing page and load
+   the published YBM(최) curriculum set without choosing a school or teacher.
 4. A student can load only published sets.
-5. The app still works when Firebase config is missing by showing guidance instead of crashing.
+5. A student can load published `sentenceSets` for sentence-order practice,
+   while unpublished sentence sets are rejected.
+6. A teacher can batch-save sentence sets for multiple units in their bound
+   grade, and pending teachers cannot write them.
+7. The app still works when Firebase config is missing by showing guidance instead of crashing.

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { CURRICULUM } from "../../constants/curriculum.js";
 import {
   DEFAULT_TEACHER_SELECTION,
   createDraftVocabularyItem,
@@ -58,7 +59,7 @@ export function useTeacherSetManager({
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [selection, setSelection] = useState(DEFAULT_TEACHER_SELECTION);
-  const [publisher, setPublisher] = useState("");
+  const [publisher, setPublisher] = useState(CURRICULUM.publisher);
   const [items, setItems] = useState([]);
   const [published, setPublished] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -173,7 +174,7 @@ export function useTeacherSetManager({
       setSelection(DEFAULT_TEACHER_SELECTION);
       setItems([]);
       setPublished(false);
-      setPublisher("");
+      setPublisher(CURRICULUM.publisher);
       setDirty(false);
       setLoading(false);
       setSaving(false);
@@ -200,14 +201,12 @@ export function useTeacherSetManager({
   }, [teacherProfile?.userId]);
 
   useEffect(() => {
-    const profilePublisher = teacherProfile?.gradePublishers?.[selection.grade] ?? "";
-
-    setPublisher(profilePublisher);
+    setPublisher(CURRICULUM.publisher);
     setCopySources([]);
     setSelectedCopySourceId("");
     setCopyStatus("");
     setCopyError("");
-  }, [selection.grade, teacherProfile?.gradePublishers]);
+  }, [selection.grade]);
 
   async function refreshCatalog(nextUserId = userId, revision = null) {
     if (!isFirebaseConfigured || !nextUserId) {
@@ -242,20 +241,6 @@ export function useTeacherSetManager({
         teacherCatalog: catalog,
       }),
     );
-    clearTeacherAutoSaveTimer(autoSaveTimerRef);
-    setAutoSaveToken(0);
-    setAutoSaveStatus("");
-    setStatus("");
-    setError("");
-    setCopyStatus("");
-    setCopyError("");
-    setCopySources([]);
-    setSelectedCopySourceId("");
-  }
-
-  function updatePublisher(value) {
-    recordTeacherSetEdit();
-    setPublisher(value);
     clearTeacherAutoSaveTimer(autoSaveTimerRef);
     setAutoSaveToken(0);
     setAutoSaveStatus("");
@@ -345,10 +330,7 @@ export function useTeacherSetManager({
       throw new Error("학년과 단원을 먼저 선택하세요.");
     }
 
-    const cleanPublisher = String(snapshot.publisher ?? "").trim();
-    if (!cleanPublisher) {
-      throw new Error("출판사를 먼저 선택하세요.");
-    }
+    const cleanPublisher = CURRICULUM.publisher;
 
     const nextGradePublishers = {
       ...(snapshot.profile.gradePublishers ?? {}),
@@ -506,8 +488,6 @@ export function useTeacherSetManager({
     const loadRevision = recordTeacherSetEdit();
     const requestSelection = { ...selection };
     const requestUserId = userId;
-    const requestProfilePublisher =
-      teacherProfile?.gradePublishers?.[requestSelection.grade] ?? "";
     setLoading(true);
     setStatus("");
     setAutoSaveStatus("");
@@ -525,12 +505,9 @@ export function useTeacherSetManager({
       loadSet: () =>
         fetchTeacherVocabularySet(requestUserId, requestSelection),
       onSuccess: (result) => {
-        const resolvedPublisher =
-          requestProfilePublisher || String(result.publisher ?? "").trim();
-
         setItems(result.items);
         setPublished(result.published);
-        setPublisher(resolvedPublisher);
+        setPublisher(CURRICULUM.publisher);
         setDirty(false);
         setStatus(
           result.items.length > 0
@@ -759,11 +736,7 @@ export function useTeacherSetManager({
         return false;
       }
 
-      const cleanPublisher = publisher.trim();
-      if (!cleanPublisher) {
-        setError("출판사를 먼저 선택하세요.");
-        return false;
-      }
+      const cleanPublisher = CURRICULUM.publisher;
 
       const shouldForcePublic = window.confirm(
         "이 학년의 모든 단원을 '학생 공개'로 저장하겠습니까?\n'확인'을 누르면 모든 단원이 학생 공개로 저장되고, '취소'를 누르면 현재 체크 상태대로 저장됩니다.",
@@ -955,12 +928,7 @@ export function useTeacherSetManager({
       return;
     }
 
-    const cleanPublisher = publisher.trim();
-    if (!cleanPublisher) {
-      setCopyError("검색할 출판사를 먼저 선택하세요.");
-      return;
-    }
-
+    const cleanPublisher = CURRICULUM.publisher;
     setCopyLoading(true);
     setCopyError("");
     setCopyStatus("");
@@ -1142,7 +1110,6 @@ export function useTeacherSetManager({
     units,
     catalogEntry,
     updateSelection,
-    updatePublisher,
     setPublished: setPublishState,
     loadSet,
     saveSet,

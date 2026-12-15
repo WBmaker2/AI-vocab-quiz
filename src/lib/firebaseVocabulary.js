@@ -1,7 +1,105 @@
 import { createTeacherProfileWriteData, createVocabularySetId } from "./firebaseSchools.js";
 import { ensureFirebase } from "./firebaseCore.js";
+import { CURRICULUM } from "../constants/curriculum.js";
 import { assertTeacherVocabularyImportBatchCapacity } from "../utils/teacherSetManager.js";
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, query, serverTimestamp, setDoc, where, writeBatch } from "firebase/firestore";
+
+function getUpdatedAtMillis(value) {
+  if (typeof value?.toMillis === "function") {
+    return value.toMillis();
+  }
+
+  if (typeof value === "number") {
+    return value;
+  }
+
+  const parsed = Date.parse(String(value ?? ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function pickPublishedCurriculumSet(candidates) {
+  const safeCandidates = Array.isArray(candidates) ? candidates : [];
+
+  return (
+    [...safeCandidates]
+      .filter((candidate) => candidate?.data?.published === true)
+      .sort((left, right) => {
+        const timeDifference =
+          getUpdatedAtMillis(right.data.updatedAt) -
+          getUpdatedAtMillis(left.data.updatedAt);
+
+        if (timeDifference !== 0) {
+          return timeDifference;
+        }
+
+        const itemDifference =
+          (Array.isArray(right.data.items) ? right.data.items.length : 0) -
+          (Array.isArray(left.data.items) ? left.data.items.length : 0);
+
+        if (itemDifference !== 0) {
+          return itemDifference;
+        }
+
+        return String(left.id ?? "").localeCompare(String(right.id ?? ""));
+      })[0] ?? null
+  );
+}
+
+export async function listPublishedCurriculumUnits(grade) {
+  const { db: firestore } = ensureFirebase();
+  const cleanGrade = String(grade ?? "").trim();
+
+  if (!cleanGrade) {
+    return [];
+  }
+
+  const snapshot = await getDocs(
+    query(
+      collection(firestore, "vocabularySets"),
+      where("published", "==", true),
+      where("grade", "==", cleanGrade),
+      where("publisher", "==", CURRICULUM.publisher),
+    ),
+  );
+
+  return Array.from(
+    new Set(
+      snapshot.docs
+        .map((item) => String(item.data().unit ?? "").trim())
+        .filter(Boolean),
+    ),
+  ).sort((left, right) =>
+    left.localeCompare(right, undefined, {
+      numeric: true,
+      sensitivity: "base",
+    }),
+  );
+}
+
+export async function fetchPublishedCurriculumVocabularySet({ grade, unit }) {
+  const { db: firestore } = ensureFirebase();
+  const cleanGrade = String(grade ?? "").trim();
+  const cleanUnit = String(unit ?? "").trim();
+
+  if (!cleanGrade || !cleanUnit) {
+    return [];
+  }
+
+  const snapshot = await getDocs(
+    query(
+      collection(firestore, "vocabularySets"),
+      where("published", "==", true),
+      where("grade", "==", cleanGrade),
+      where("unit", "==", cleanUnit),
+      where("publisher", "==", CURRICULUM.publisher),
+    ),
+  );
+  const selected = pickPublishedCurriculumSet(
+    snapshot.docs.map((item) => ({ id: item.id, data: item.data() })),
+  );
+
+  return Array.isArray(selected?.data?.items) ? selected.data.items : [];
+}
 
 export async function listTeacherSetCatalog(userId) {
   const { db: firestore } = ensureFirebase();

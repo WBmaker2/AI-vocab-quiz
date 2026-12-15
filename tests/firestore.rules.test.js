@@ -9,12 +9,16 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   Timestamp,
+  collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   runTransaction,
   setDoc,
   updateDoc,
+  where,
 } from "firebase/firestore";
 
 const PROJECT_ID = "talking-vocab-quiz-rules";
@@ -390,6 +394,33 @@ function createVocabularySetDoc(overrides = {}) {
   };
 }
 
+function createSentenceItem(overrides = {}) {
+  return {
+    id: "sentence-1",
+    order: 1,
+    text: "I like apples.",
+    tokens: ["I", "like", "apples", "."],
+    createdAt: "2026-12-15T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+function createSentenceSetDoc(overrides = {}) {
+  return {
+    ownerUid: "teacher-1",
+    schoolId: "school-1",
+    schoolName: "테스트초",
+    teacherName: "김선생",
+    grade: "5",
+    unit: "3",
+    published: false,
+    sourceType: "manual",
+    items: [createSentenceItem()],
+    updatedAt: createTimestamp(1),
+    ...overrides,
+  };
+}
+
 async function seedTeacher(context, teacherId = "teacher-1", overrides = {}) {
   const adminDb = context.firestore();
   await setDoc(
@@ -567,6 +598,189 @@ rulesTest(
       updateDoc(doc(teacherDb, "vocabularySets", "teacher-1__3__1"), {
         schoolName: "위조초",
       }),
+    );
+  },
+);
+
+rulesTest(
+  "active teacher can manage sentence sets only for their bound school",
+  async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context);
+    });
+
+    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const boundRef = doc(teacherDb, "sentenceSets", "teacher-1__5__3");
+
+    await assertSucceeds(setDoc(boundRef, createSentenceSetDoc()));
+    await assertSucceeds(
+      updateDoc(boundRef, {
+        published: true,
+        sourceType: "bulk",
+        updatedAt: createTimestamp(2),
+      }),
+    );
+    await assertSucceeds(deleteDoc(boundRef));
+    await assertFails(
+      setDoc(
+        doc(teacherDb, "sentenceSets", "teacher-1__5__4"),
+        createSentenceSetDoc({ schoolId: "school-2", schoolName: "다른초" }),
+      ),
+    );
+  },
+);
+
+rulesTest(
+  "pending teacher cannot write sentence sets",
+  async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context, "pending-1", { isActive: false });
+    });
+
+    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
+    await assertFails(
+      setDoc(
+        doc(pendingDb, "sentenceSets", "pending-1__5__3"),
+        createSentenceSetDoc({ ownerUid: "pending-1" }),
+      ),
+    );
+  },
+);
+
+rulesTest(
+  "students can read only published sentence sets",
+  async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context);
+      await setDoc(
+        doc(context.firestore(), "sentenceSets", "teacher-1__5__3"),
+        createSentenceSetDoc({ published: true }),
+      );
+      await setDoc(
+        doc(context.firestore(), "sentenceSets", "teacher-1__5__4"),
+        createSentenceSetDoc({ unit: "4", published: false }),
+      );
+    });
+
+    const studentDb = testEnv.unauthenticatedContext().firestore();
+    await assertSucceeds(
+      getDoc(doc(studentDb, "sentenceSets", "teacher-1__5__3")),
+    );
+    await assertSucceeds(
+      getDoc(doc(studentDb, "sentenceSets", "teacher-1__5__99")),
+    );
+    await assertFails(
+      getDoc(doc(studentDb, "sentenceSets", "teacher-1__5__4")),
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(studentDb, "sentenceSets"),
+          where("ownerUid", "==", "teacher-1"),
+          where("published", "==", true),
+          where("grade", "==", "5"),
+        ),
+      ),
+    );
+    await assertFails(
+      getDocs(
+        query(
+          collection(studentDb, "sentenceSets"),
+          where("ownerUid", "==", "teacher-1"),
+          where("grade", "==", "5"),
+        ),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(studentDb, "sentenceSets", "teacher-1__5__5"),
+        createSentenceSetDoc({ unit: "5" }),
+      ),
+    );
+  },
+);
+
+rulesTest(
+  "active teacher cannot mutate sentence set ownership, scope, or school name",
+  async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context);
+      await setDoc(
+        doc(context.firestore(), "sentenceSets", "teacher-1__5__3"),
+        createSentenceSetDoc(),
+      );
+    });
+
+    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const setRef = doc(teacherDb, "sentenceSets", "teacher-1__5__3");
+
+    await assertFails(updateDoc(setRef, { ownerUid: "teacher-2" }));
+    await assertFails(updateDoc(setRef, { schoolId: "school-2", schoolName: "다른초" }));
+    await assertFails(updateDoc(setRef, { schoolName: "위조초" }));
+    await assertFails(updateDoc(setRef, { grade: "6" }));
+    await assertFails(updateDoc(setRef, { unit: "4" }));
+    await assertFails(setDoc(
+      doc(teacherDb, "sentenceSets", "teacher-1__5__4"),
+      createSentenceSetDoc({ schoolName: "위조초" }),
+    ));
+  },
+);
+
+rulesTest(
+  "sentence set writes validate schema, item bounds, and source type",
+  async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context);
+    });
+
+    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+
+    await assertFails(
+      setDoc(
+        doc(teacherDb, "sentenceSets", "teacher-1__5__3"),
+        createSentenceSetDoc({ items: [] }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(teacherDb, "sentenceSets", "teacher-1__5__3"),
+        createSentenceSetDoc({
+          items: Array.from({ length: 31 }, (_, index) =>
+            createSentenceItem({ id: `sentence-${index + 1}`, order: index + 1 }),
+          ),
+        }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(teacherDb, "sentenceSets", "teacher-1__5__3"),
+        createSentenceSetDoc({ sourceType: "imported" }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(teacherDb, "sentenceSets", "teacher-1__5__3"),
+        { ...createSentenceSetDoc(), extraField: true },
+      ),
+    );
+  },
+);
+
+rulesTest(
+  "only the owning teacher can delete a sentence set",
+  async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context);
+      await seedTeacher(context, "teacher-2", { schoolId: "school-2", schoolName: "다른초" });
+      await setDoc(
+        doc(context.firestore(), "sentenceSets", "teacher-1__5__3"),
+        createSentenceSetDoc(),
+      );
+    });
+
+    const otherTeacherDb = testEnv.authenticatedContext("teacher-2").firestore();
+    await assertFails(
+      deleteDoc(doc(otherTeacherDb, "sentenceSets", "teacher-1__5__3")),
     );
   },
 );

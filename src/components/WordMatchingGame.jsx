@@ -308,7 +308,7 @@ export function WordMatchingGame({
         <article className="empty-card">
           <h3>먼저 게임용 단어를 준비하세요</h3>
           <p>
-            학교, 선생님, 학년을 선택한 뒤 한 개 이상의 단원을 체크해서
+            학년을 선택한 뒤 한 개 이상의 단원을 체크해서
             짝 맞추기 게임을 시작할 수 있습니다.
           </p>
           <div className="toolbar-row">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CURRICULUM } from "../constants/curriculum.js";
 import { TeacherBingoTab } from "./teacher/TeacherBingoTab.jsx";
 import { TeacherProfileSection } from "./teacher/TeacherProfileSection.jsx";
 import {
@@ -12,6 +13,7 @@ import {
 import { TeacherBulkTab } from "./teacher/TeacherBulkTab.jsx";
 import { TeacherLeaderboardTab } from "./teacher/TeacherLeaderboardTab.jsx";
 import { TeacherManageTab } from "./teacher/TeacherManageTab.jsx";
+import { TeacherSentenceTab } from "./teacher/TeacherSentenceTab.jsx";
 import {
   buildTeacherWorkspaceSummaryChips,
   getTeacherProfilePanelMode,
@@ -38,7 +40,13 @@ const TEACHER_WORKSPACE_TABS = [
     id: "bulk",
     label: "일괄 등록",
     description:
-      "엑셀 업로드와 다른 학교 단어카드 복사 기능을 한 탭에서 이어서 사용할 수 있습니다.",
+      "YBM(최) 교과 학습 자료를 엑셀 파일로 단원 일괄 등록하고 학년 단위로 초기화할 수 있습니다.",
+  },
+  {
+    id: "sentence",
+    label: "문장 순서",
+    description:
+      "문장 순서 맞추기 퀴즈에 쓸 단원별 핵심 문장을 등록하고 학생 공개 여부를 관리합니다.",
   },
   {
     id: "bingo",
@@ -56,7 +64,6 @@ const TEACHER_WORKSPACE_TABS = [
 
 export function TeacherWorkspace({
   gradeOptions,
-  publisherOptions,
   remoteConfigured,
   auth,
   profile,
@@ -65,7 +72,6 @@ export function TeacherWorkspace({
   requiresOnboarding,
   onboarding,
   selection,
-  publisher,
   units,
   published,
   catalogEntry,
@@ -75,27 +81,18 @@ export function TeacherWorkspace({
   loading,
   saving,
   importing,
-  copyLoading,
-  copying,
   dirty,
   items,
   speech,
-  copySources,
-  selectedCopySourceId,
-  copyStatus,
-  copyError,
   leaderboard,
+  sentence,
   onSelectionChange,
-  onPublisherChange,
   onPublishedChange,
   onLoadSet,
   onSaveSet,
   onDeleteSet,
   onResetGradeSets,
   onImportWorkbook,
-  onSearchCopySources,
-  onSelectCopySource,
-  onCopySource,
   onAddItem,
   onUpdateItem,
   onRemoveItem,
@@ -249,6 +246,30 @@ export function TeacherWorkspace({
     clearImportSelection();
   }
 
+  function handleTabChange(nextTabId) {
+    if (nextTabId === activeTab) {
+      return;
+    }
+
+    if (
+      activeTab === "sentence" &&
+      nextTabId !== "sentence" &&
+      sentence?.hasUnsavedChanges
+    ) {
+      const shouldDiscard = window.confirm(
+        "저장하지 않은 문장 변경사항이 있습니다. 저장하지 않고 이동할까요?",
+      );
+
+      if (!shouldDiscard) {
+        return;
+      }
+
+      sentence.discardEdits();
+    }
+
+    setActiveTab(nextTabId);
+  }
+
   function handleOpenProfileEditor() {
     onboarding?.resetToProfile?.();
     setProfileEditorOpen(true);
@@ -263,38 +284,6 @@ export function TeacherWorkspace({
     const saved = await onboarding?.save?.();
     if (saved) {
       setProfileEditorOpen(false);
-    }
-  }
-
-  async function handleDeleteTeacherProfile() {
-    const confirmed = window.confirm(
-      "선생님 정보와 현재 선생님의 모든 단어 세트를 정말 삭제할까요?\n삭제 후에는 다시 등록해야 하며 되돌릴 수 없습니다.",
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    const deleted = await onboarding?.deleteTeacher?.();
-    if (deleted) {
-      setProfileEditorOpen(false);
-      resetForm();
-    }
-  }
-
-  async function handleDeleteSchoolProfile() {
-    const confirmed = window.confirm(
-      "학교 정보와 현재 선생님의 모든 단어 세트를 정말 삭제할까요?\n삭제 후에는 학교 이름을 다시 등록해야 하며 되돌릴 수 없습니다.",
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    const deleted = await onboarding?.deleteSchool?.();
-    if (deleted) {
-      setProfileEditorOpen(false);
-      resetForm();
     }
   }
 
@@ -336,10 +325,10 @@ export function TeacherWorkspace({
     <section className="workspace-panel workspace-panel-compact">
       <div className="section-heading">
         <div>
-          <p className="mode-label">Teacher Mode</p>
-          <h2>내 단어 세트 관리</h2>
+          <p className="mode-label">Curriculum Admin</p>
+          <h2>YBM(최) 교과 학습 자료 관리</h2>
           <p className="inline-hint">
-            {profile?.schoolName ?? ""} · {profile?.teacherName ?? ""}
+            {CURRICULUM.scopeName} · 관리자 {profile?.teacherName ?? ""}
           </p>
         </div>
         <div className="toolbar-row">
@@ -352,7 +341,7 @@ export function TeacherWorkspace({
         </div>
       </div>
 
-      {profile ? <TeacherProfileSection expanded={profilePanelMode === "expanded"} profile={profile} onboarding={onboarding} onCancelProfileEditor={handleCancelProfileEditor} onSaveProfileEditor={handleSaveProfileEditor} onDeleteTeacherProfile={handleDeleteTeacherProfile} onDeleteSchoolProfile={handleDeleteSchoolProfile} onOpenProfileEditor={handleOpenProfileEditor} /> : null}
+      {profile ? <TeacherProfileSection expanded={profilePanelMode === "expanded"} profile={profile} onboarding={onboarding} onCancelProfileEditor={handleCancelProfileEditor} onSaveProfileEditor={handleSaveProfileEditor} onOpenProfileEditor={handleOpenProfileEditor} /> : null}
 
       <div className="teacher-workspace-tabs-wrap">
         <div className="teacher-summary-chips" aria-label="현재 단어 세트 요약">
@@ -365,7 +354,7 @@ export function TeacherWorkspace({
         <div
           className="teacher-workspace-tabs"
           role="tablist"
-          aria-label="교사 관리 기능 탭"
+          aria-label="관리자 기능 탭"
         >
           {TEACHER_WORKSPACE_TABS.map((tab) => (
             <button
@@ -380,7 +369,7 @@ export function TeacherWorkspace({
                   ? "teacher-workspace-tab teacher-workspace-tab-active"
                   : "teacher-workspace-tab"
               }
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChange(tab.id)}
             >
               {tab.label}
             </button>
@@ -408,35 +397,21 @@ export function TeacherWorkspace({
             saving={saving}
             importFile={importFile}
             importInputRef={importInputRef}
-            publisher={publisher}
-            publisherOptions={publisherOptions}
             selection={selection}
-            copyLoading={copyLoading}
-            copying={copying}
-            copyError={copyError}
-            copyStatus={copyStatus}
-            copySources={copySources}
-            selectedCopySourceId={selectedCopySourceId}
-            onPublisherChange={onPublisherChange}
             onImportFileChange={setImportFile}
             onResetGradeSets={handleResetGradeSets}
             onImportWorkbook={handleImportWorkbook}
-            onSearchCopySources={onSearchCopySources}
-            onSelectCopySource={onSelectCopySource}
-            onCopySource={onCopySource}
           />
         ) : null}
 
         {activeTab === "manage" ? (
           <TeacherManageTab
             gradeOptions={gradeOptions}
-            publisherOptions={publisherOptions}
             selection={selection}
             units={units}
             createUnitValue={CREATE_UNIT_VALUE}
             unitChoice={unitChoice}
             newUnitDraft={newUnitDraft}
-            publisher={publisher}
             published={published}
             catalogEntry={catalogEntry}
             error={error}
@@ -452,7 +427,6 @@ export function TeacherWorkspace({
             onSelectionChange={onSelectionChange}
             onUnitChoiceChange={handleUnitChoiceChange}
             onUnitDraftChange={handleUnitDraftChange}
-            onPublisherChange={onPublisherChange}
             onPublishedChange={onPublishedChange}
             onLoadSet={onLoadSet}
             onSaveSet={onSaveSet}
@@ -464,6 +438,14 @@ export function TeacherWorkspace({
             onEditItem={handleEdit}
             onDeleteItem={onRemoveItem}
             onClearItems={onClearItems}
+          />
+        ) : null}
+
+        {activeTab === "sentence" && sentence ? (
+          <TeacherSentenceTab
+            sentence={sentence}
+            gradeOptions={gradeOptions}
+            speech={speech}
           />
         ) : null}
 

@@ -300,20 +300,28 @@ export async function syncTeacherVocabularyMetadata({
   teacherName,
 }) {
   const { db: firestore } = ensureFirebase();
-  const setsQuery = query(
-    collection(firestore, "vocabularySets"),
-    where("ownerUid", "==", userId),
+  const collectionNames = ["vocabularySets", "sentenceSets"];
+  const snapshots = await Promise.all(
+    collectionNames.map((collectionName) =>
+      getDocs(
+        query(
+          collection(firestore, collectionName),
+          where("ownerUid", "==", userId),
+        ),
+      ),
+    ),
   );
-  const snapshot = await getDocs(setsQuery);
 
   await Promise.all(
-    snapshot.docs.map((item) =>
-      updateDoc(item.ref, {
-        schoolId,
-        schoolName: schoolName.trim(),
-        teacherName: teacherName.trim(),
-        updatedAt: serverTimestamp(),
-      }),
+    snapshots.flatMap((snapshot) =>
+      snapshot.docs.map((item) =>
+        updateDoc(item.ref, {
+          schoolId,
+          schoolName: schoolName.trim(),
+          teacherName: teacherName.trim(),
+          updatedAt: serverTimestamp(),
+        }),
+      ),
     ),
   );
 }
@@ -326,13 +334,23 @@ export async function deleteTeacherAccountData(userId) {
     throw new Error("Teacher user id is required.");
   }
 
-  const setsQuery = query(
-    collection(firestore, "vocabularySets"),
-    where("ownerUid", "==", cleanUserId),
+  const collectionNames = ["vocabularySets", "sentenceSets"];
+  const snapshots = await Promise.all(
+    collectionNames.map((collectionName) =>
+      getDocs(
+        query(
+          collection(firestore, collectionName),
+          where("ownerUid", "==", cleanUserId),
+        ),
+      ),
+    ),
   );
-  const snapshot = await getDocs(setsQuery);
 
-  await Promise.all(snapshot.docs.map((item) => deleteDoc(item.ref)));
+  await Promise.all(
+    snapshots.flatMap((snapshot) =>
+      snapshot.docs.map((item) => deleteDoc(item.ref)),
+    ),
+  );
   await deleteDoc(doc(firestore, "teachers", cleanUserId));
 }
 export function createTeacherProfileWriteData({

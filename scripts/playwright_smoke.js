@@ -278,45 +278,32 @@ async function run() {
     }
 
     await page.setViewportSize({ width: 1280, height: 900 });
-    const schoolSearchForm = page.locator("form.school-search-form");
-    const schoolSearchInput = schoolSearchForm.getByRole("textbox", {
-      name: "학교 이름",
-    });
-    const schoolSearchButton = schoolSearchForm.getByRole("button", {
-      name: "학교 검색",
-    });
-    if ((await schoolSearchButton.getAttribute("type")) !== "submit") {
-      throw new Error("School search must use a submit button.");
-    }
-    const remoteConfigured = !(await schoolSearchInput.isDisabled());
-    await schoolSearchForm.evaluate((form) => {
-      const input = form.querySelector('input[name="schoolName"]');
-      const submitButton = form.querySelector('button[type="submit"]');
-
-      window.__schoolSearchSubmitCount = 0;
-      form.addEventListener(
-        "submit",
-        () => {
-          window.__schoolSearchSubmitCount += 1;
-        },
-        { capture: true },
-      );
-      input.disabled = false;
-      submitButton.disabled = false;
-    });
-    await schoolSearchInput.focus();
-    await page.keyboard.press("Enter");
-    await page.waitForFunction(() => window.__schoolSearchSubmitCount === 1);
-    await page.waitForTimeout(50);
-    const submitCount = await page.evaluate(
-      () => window.__schoolSearchSubmitCount,
+    await assertVisible(
+      page,
+      "이 학습자료는 초등학교 3~6학년 영어 YBM(최) 교과서의 학습 자료입니다.",
     );
-    if (submitCount !== 1) {
-      throw new Error(`School search submitted ${submitCount} times.`);
+    if ((await page.locator("form.school-search-form").count()) !== 0) {
+      throw new Error("Landing page must not show the school search form.");
     }
-    if (!remoteConfigured) {
-      await assertVisible(page, "Firebase 설정이 필요합니다.");
+    const gradeSelect = page.getByLabel("학년");
+    const unitSelect = page.getByLabel("단원");
+    await gradeSelect.waitFor({
+      state: "visible",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+    await unitSelect.waitFor({
+      state: "visible",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+    const gradeOptions = await gradeSelect.locator("option").allTextContents();
+    if (
+      gradeOptions.length !== 4 ||
+      !gradeOptions.includes("3학년") ||
+      !gradeOptions.includes("6학년")
+    ) {
+      throw new Error("Landing page must show grade options 3 through 6.");
     }
+    await assertNoA11yViolations(page, "home-curriculum-select");
 
     await updateInfoButton.focus();
     if (!(await updateInfoButton.evaluate((button) => document.activeElement === button))) {
@@ -383,10 +370,10 @@ async function run() {
     });
 
     await page.getByRole("button", { name: "Google 로그인 후 시작" }).click();
-    await assertVisible(page, "교사 관리");
+    await assertVisible(page, "학습 자료 관리");
     await assertHidden(page, "브라우저 안내");
     const teacherView = page.locator(
-      '.view-content[aria-label="교사 관리 화면"]',
+      '.view-content[aria-label="학습 자료 관리 화면"]',
     );
     await teacherView.waitFor({
       state: "visible",
@@ -395,7 +382,7 @@ async function run() {
     await page.waitForFunction(
       () =>
         document.activeElement?.getAttribute("aria-label") ===
-        "교사 관리 화면",
+        "학습 자료 관리 화면",
     );
     await assertNoHorizontalOverflow(page, 360, 800);
     assertNoCriticalPageDiagnostics(diagnostics, baseUrl);

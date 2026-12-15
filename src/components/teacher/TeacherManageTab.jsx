@@ -1,3 +1,4 @@
+import { CURRICULUM } from "../../constants/curriculum.js";
 import { VocabularyForm } from "../VocabularyForm.jsx";
 import { VocabularyList } from "../VocabularyList.jsx";
 import {
@@ -8,13 +9,11 @@ import {
 
 export function TeacherManageTab({
   gradeOptions,
-  publisherOptions,
   selection,
   units,
   createUnitValue,
   unitChoice,
   newUnitDraft,
-  publisher,
   published,
   catalogEntry,
   error,
@@ -30,7 +29,6 @@ export function TeacherManageTab({
   onSelectionChange,
   onUnitChoiceChange,
   onUnitDraftChange,
-  onPublisherChange,
   onPublishedChange,
   onLoadSet,
   onSaveSet,
@@ -105,20 +103,10 @@ export function TeacherManageTab({
             ) : null}
           </label>
 
-          <label className="field field-wide">
-            <span>출판사</span>
-            <select
-              value={publisher}
-              onChange={(event) => onPublisherChange(event.target.value)}
-            >
-              <option value="">출판사 선택</option>
-              {publisherOptions.map((publisherOption) => (
-                <option key={publisherOption} value={publisherOption}>
-                  {publisherOption}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="field field-wide">
+            <span>적용 교과</span>
+            <div className="copy-grade-pill">{CURRICULUM.textbookLabel}</div>
+          </div>
         </div>
 
         <label className="toggle-field">
@@ -131,11 +119,7 @@ export function TeacherManageTab({
         </label>
         <p className="inline-hint">
           공개를 켜고 저장하면 현재 단원 저장과 엑셀 일괄 저장 모두 같은 공개
-          상태가 적용됩니다.
-        </p>
-        <p className="inline-hint">
-          출판사는 학년별 기준값으로 저장되며, 현재 단원 저장과 엑셀 일괄 저장,
-          다른 학교 카드 복사에도 함께 반영됩니다.
+          상태가 적용됩니다. 단어 세트는 YBM(최) 교과 전용 자료로 저장됩니다.
         </p>
 
         {catalogEntrySummary ? (

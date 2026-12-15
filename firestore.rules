@@ -865,6 +865,75 @@ service cloud.firestore {
         && resource.data.ownerUid == request.auth.uid;
     }
 
+    match /sentenceSets/{setId} {
+      allow read: if resource == null || isPublishedSet() || (
+        isSignedIn() && resource.data.ownerUid == request.auth.uid
+      );
+
+      allow create: if isTeacherForSchool(request.resource.data.schoolId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.schoolName == teacherDoc(request.auth.uid).data.schoolName
+        && request.resource.data.keys().hasOnly([
+          'ownerUid',
+          'schoolId',
+          'schoolName',
+          'teacherName',
+          'grade',
+          'unit',
+          'published',
+          'sourceType',
+          'items',
+          'updatedAt'
+        ])
+        && request.resource.data.ownerUid is string
+        && request.resource.data.schoolId is string
+        && request.resource.data.schoolName is string
+        && request.resource.data.teacherName is string
+        && request.resource.data.grade is string
+        && request.resource.data.unit is string
+        && request.resource.data.published is bool
+        && request.resource.data.sourceType in ['manual', 'bulk']
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 30
+        && request.resource.data.updatedAt is timestamp;
+
+      allow update: if isTeacherForSchool(request.resource.data.schoolId)
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.schoolId == resource.data.schoolId
+        && request.resource.data.schoolName == teacherDoc(request.auth.uid).data.schoolName
+        && request.resource.data.grade == resource.data.grade
+        && request.resource.data.unit == resource.data.unit
+        && request.resource.data.keys().hasOnly([
+          'ownerUid',
+          'schoolId',
+          'schoolName',
+          'teacherName',
+          'grade',
+          'unit',
+          'published',
+          'sourceType',
+          'items',
+          'updatedAt'
+        ])
+        && request.resource.data.ownerUid is string
+        && request.resource.data.schoolId is string
+        && request.resource.data.schoolName is string
+        && request.resource.data.teacherName is string
+        && request.resource.data.grade is string
+        && request.resource.data.unit is string
+        && request.resource.data.published is bool
+        && request.resource.data.sourceType in ['manual', 'bulk']
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 30
+        && request.resource.data.updatedAt is timestamp;
+
+      allow delete: if isTeacherForSchool(resource.data.schoolId)
+        && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /matchingLeaderboards/{scopeKey} {
       allow read, write: if false;
 

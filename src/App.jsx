@@ -4,7 +4,8 @@ import { BrowserSupportNotice } from "./components/BrowserSupportNotice.jsx";
 import { ModeSelector } from "./components/ModeSelector.jsx";
 import { UpdateHistoryModal } from "./components/UpdateHistoryModal.jsx";
 import { APP_UPDATES, APP_VERSION } from "./constants/app.js";
-import { GRADE_OPTIONS, PUBLISHER_OPTIONS } from "./constants/vocabulary.js";
+import { CURRICULUM } from "./constants/curriculum.js";
+import { GRADE_OPTIONS } from "./constants/vocabulary.js";
 import { useBingoSession } from "./hooks/useBingoSession.js";
 import { useCelebrationAudio } from "./hooks/useCelebrationAudio.js";
 import { isSpeechRecognitionSupported } from "./hooks/useSpeechRecognition.js";
@@ -55,6 +56,10 @@ const WordTypingGame = lazyNamed(
   () => import("./components/WordTypingGame.jsx"),
   "WordTypingGame",
 );
+const SentenceOrderQuiz = lazyNamed(
+  () => import("./components/SentenceOrderQuiz.jsx"),
+  "SentenceOrderQuiz",
+);
 const TeacherBingoHost = lazyNamed(
   () => import("./components/TeacherBingoHost.jsx"),
   "TeacherBingoHost",
@@ -73,6 +78,7 @@ const APP_VIEWS = {
   TEACHER: "teacher",
   LISTENING: "listening",
   SPEAKING: "speaking",
+  SENTENCE_ORDER: "sentence-order",
   DICTATION: "dictation",
   MATCHING: "matching",
   FISHING: "fishing",
@@ -321,16 +327,6 @@ function App() {
             gradeOptions={GRADE_OPTIONS}
             remoteConfigured={library.remoteConfigured}
             auth={library.auth}
-            schoolQuery={library.student.schoolQuery}
-            schoolBrowseMode={library.student.schoolBrowseMode}
-            featuredSchools={library.student.featuredSchools}
-            featuredSchoolsLoading={library.student.featuredSchoolsLoading}
-            schoolResults={library.student.schoolResults}
-            schoolSearchLoading={library.student.schoolSearchLoading}
-            selectedSchool={library.student.selectedSchool}
-            teachers={library.student.teachers}
-            teachersLoading={library.student.teachersLoading}
-            selectedTeacher={library.student.selectedTeacher}
             selection={library.student.selection}
             units={library.student.units}
             matchingUnits={library.student.matchingUnits}
@@ -342,15 +338,19 @@ function App() {
             error={library.student.error}
             hasVocabulary={hasStudentVocabulary}
             currentItemCount={library.student.items.length}
-            onSchoolQueryChange={library.student.updateSchoolQuery}
-            onSearchSchools={library.student.searchSchools}
-            onChooseSchool={library.student.chooseSchool}
-            onChooseTeacher={library.student.chooseTeacher}
             onSelectionChange={library.student.updateSelection}
             onLoadSet={library.student.loadSet}
             onToggleMatchingUnit={library.student.toggleMatchingUnit}
             onSeedMatchingUnits={library.student.seedMatchingUnits}
             onLoadMatchingSet={library.student.loadMatchingSet}
+            sentenceUnits={library.student.sentence.sentenceUnits}
+            sentenceSelectedUnits={library.student.sentence.selectedUnits}
+            sentenceLoading={library.student.sentence.loading}
+            sentencePreparing={library.student.sentence.preparing}
+            sentenceError={library.student.sentence.error}
+            onToggleSentenceUnit={library.student.sentence.toggleUnit}
+            onLoadSentenceSets={library.student.sentence.loadSelectedSets}
+            onOpenSentenceOrder={() => navigateTo(APP_VIEWS.SENTENCE_ORDER)}
             onOpenTeacher={() => navigateTo(APP_VIEWS.TEACHER)}
             onOpenListening={() => navigateTo(APP_VIEWS.LISTENING)}
             onOpenSpeaking={() => navigateTo(APP_VIEWS.SPEAKING)}
@@ -366,7 +366,6 @@ function App() {
         {view === APP_VIEWS.TEACHER ? (
           <TeacherWorkspace
             gradeOptions={GRADE_OPTIONS}
-            publisherOptions={PUBLISHER_OPTIONS}
             remoteConfigured={library.remoteConfigured}
             auth={library.auth}
             profile={library.teacher.profile}
@@ -375,7 +374,6 @@ function App() {
             requiresOnboarding={library.teacher.requiresOnboarding}
             onboarding={library.teacher.onboarding}
             selection={library.teacher.selection}
-            publisher={library.teacher.publisher}
             units={library.teacher.units}
             published={library.teacher.published}
             catalogEntry={library.teacher.catalogEntry}
@@ -390,22 +388,12 @@ function App() {
             speech={speechSynthesis}
             bingo={library.teacher.bingo}
             onSelectionChange={library.teacher.updateSelection}
-            onPublisherChange={library.teacher.updatePublisher}
             onPublishedChange={library.teacher.setPublished}
             onLoadSet={library.teacher.loadSet}
             onSaveSet={library.teacher.saveSet}
             onDeleteSet={library.teacher.deleteSet}
             onResetGradeSets={library.teacher.resetGradeSets}
             onImportWorkbook={library.teacher.importWorkbook}
-            copySources={library.teacher.copySources}
-            selectedCopySourceId={library.teacher.selectedCopySourceId}
-            copyLoading={library.teacher.copyLoading}
-            copying={library.teacher.copying}
-            copyStatus={library.teacher.copyStatus}
-            copyError={library.teacher.copyError}
-            onSearchCopySources={library.teacher.searchCopySources}
-            onSelectCopySource={library.teacher.selectCopySource}
-            onCopySource={library.teacher.copySource}
             onAddItem={library.teacher.addItem}
             onUpdateItem={library.teacher.updateItem}
             onRemoveItem={library.teacher.removeItem}
@@ -413,6 +401,7 @@ function App() {
             onOpenBingoHost={handleOpenTeacherBingoHost}
             canStartBingo={canStartTeacherBingo}
             leaderboard={library.teacher.leaderboard}
+            sentence={library.teacher.sentence}
             onBack={() => navigateTo(APP_VIEWS.HOME)}
           />
         ) : null}
@@ -439,6 +428,17 @@ function App() {
             progressionContext={library.student.progressionContext}
             studentNameDraft={library.student.nameDraft}
             onStudentNameDraftChange={library.student.updateNameDraft}
+            speech={speechSynthesis}
+            celebration={celebrationAudio}
+            onBack={() => navigateTo(APP_VIEWS.HOME)}
+          />
+        ) : null}
+
+        {view === APP_VIEWS.SENTENCE_ORDER ? (
+          <SentenceOrderQuiz
+            items={library.student.sentence.items}
+            selectedUnits={library.student.sentence.selectedUnits}
+            studentGrade={library.student.selection?.grade}
             speech={speechSynthesis}
             celebration={celebrationAudio}
             onBack={() => navigateTo(APP_VIEWS.HOME)}
@@ -523,7 +523,7 @@ function App() {
                   ? `${library.teacher.selection.grade}학년 · ${teacherBingoSelectedUnitLabels.join(", ")}`
                 : ""
             }
-            roomLabel={library.teacher.publisher ? `출판사 ${library.teacher.publisher}` : ""}
+            roomLabel={CURRICULUM.textbookLabel}
             callMode={bingoTeacherMode}
             currentWordId={teacherBingo.session?.activeWordId ?? ""}
             currentWord={teacherBingo.session?.activeWordText ?? ""}

@@ -1,7 +1,7 @@
 # 운영 기준 문서
 
-- 최종 갱신: 2026-12-03
-- 현재 버전: `v1.21.0`
+- 최종 갱신: 2026-12-15
+- 현재 버전: `v1.22.0`
 - 라이브 주소: <https://talking-vacab-quiz.vercel.app>
 - Firebase 프로젝트: `talking-vocab-quiz`
 
@@ -46,7 +46,7 @@ npm audit --omit=dev
 - `npm test`: `src/**/*.test.js`를 자동 수집해 실행
 - `npm run lint`: 경고 0개 기준 (`--max-warnings=0`)
 - `npm run test:rules`: Firestore Emulator 기반 보안 규칙 테스트
-- `npm run test:activities`: 듣기·말하기·짝 맞추기·낚시·철자·타자·받아쓰기·빙고·교사 탭·오류 경계 스모크
+- `npm run test:activities`: 듣기·말하기·문장 순서 맞추기·발음 도전·짝 맞추기·낚시·철자·타자·받아쓰기·빙고·관리자 탭·관리자 문장 등록·오류 경계 스모크
 - `npm run test:smoke`: 빌드 결과 홈/교사 진입·업데이트 모달·반응형 스모크 + axe WCAG 2 A/AA 접근성 검사
 - `npm run test:games`: 기존 낚시·타자 중심 스모크 (현재 `test:activities`와 같은 스크립트)
 
@@ -59,7 +59,7 @@ npm audit --omit=dev
 | `game-smoke` | 학생 활동·교사 탭·오류 경계 컴포넌트 스모크 |
 | `firestore-rules` | Firestore Emulator 규칙 테스트 |
 
-- `@grpc/grpc-js` audit 항목은 `package.json` override로 고정한다.
+- `@grpc/grpc-js`, `protobufjs` audit 항목은 `package.json` override로 고정한다.
 - audit에서 실패하면 unit/build/smoke가 skip되므로 audit 단계가 먼저 통과해야 한다.
 
 ## 5. 오류·관측성
@@ -119,9 +119,12 @@ npm audit --omit=dev
 - 브라우저 TTS/STT 품질은 기기·브라우저에 따라 다르다.
 - Safari 음성 인식은 실험적이며 fallback이 필요하다.
 - 학생 기록은 브라우저 저장소를 지우면 새 기록으로 시작한다.
-- 학교 검색은 `schools` 컬렉션의 `normalizedName` prefix 쿼리를 사용한다. 기존 데이터에 학교 문서가 없을 때만 공개 세트 fallback을 사용한다.
-- `schools` 디렉터리에는 아직 공개 세트가 없는 학교도 포함될 수 있다. 단원 목록이 비어 있으면 공개된 세트가 없다는 안내를 따른다.
-- 학교 이름을 바꾸면 이전 `schools` 문서가 남을 수 있다. 안정적인 학교 ID와 문서 정리는 후속 작업이다.
-- 인기 학교 목록은 공개 세트 집계를 5분간 sessionStorage에 캐시한다. 대규모 확장 전에는 학교별 집계 문서가 필요하다.
+- 앱은 `초등학교 3~6학년 영어 YBM(최) 교과서` 전용 학습 자료다. 학생은 첫 화면에서 학교·선생님을 선택하지 않고 학년과 단원만 선택한다.
+- 학생 단어 세트 조회는 `vocabularySets`에서 `published == true`, `grade`, `unit`, `publisher == "와이비엠 최희경"` 조건으로 수행한다. 같은 단원에 공개 세트가 여러 개면 가장 최근 수정된 세트를 사용한다.
+- 학생 문장 세트 조회는 `sentenceSets`에서 `published == true`, `grade`, `unit` 조건으로 수행하며, 같은 단원에 여러 세트가 있으면 가장 최근 수정된 세트를 사용한다.
+- 리더보드·개인 기록·약점 단어·학생 활동 범위는 `ybm-choi-curriculum` 단일 교과 범위를 사용한다. 기존 학교 기준 리더보드 기록은 새 범위에 표시되지 않는다.
+- 문장 순서 맞추기 v1은 세션 결과만 보여 주며 개인 성장 기록·리더보드에는 저장하지 않는다.
+- `sentenceSets`는 공개된 문서만 학생이 읽을 수 있고, 쓰기·삭제는 승인된 소유 관리자로 제한한다.
+- `schools` 컬렉션과 기존 학교·출판사 필드는 이전 데이터 호환을 위해 남아 있지만 새 화면에서는 등록·선택하지 않는다.
 - 리더보드·오답 리포트의 익명 쓰기 제한은 학급/학생 식별자 도입 이후로 미뤘다.
 - 교사 승인·학교명 변경·데이터 정리는 아직 관리자 콘솔이 없다.

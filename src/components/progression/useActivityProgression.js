@@ -22,7 +22,7 @@ export function useActivityProgression({
   const progressionDisabledReason = !remoteConfigured
     ? "Firebase 연결이 없어 이 기기에서는 개인 기록을 저장할 수 없습니다."
     : !progressionContext?.schoolId || !progressionContext?.schoolName || !progressionContext?.grade
-      ? "학교와 학년을 먼저 선택하면 개인 최고 기록과 배지를 저장할 수 있어요."
+      ? "학년 정보가 준비되면 개인 최고 기록과 배지를 저장할 수 있어요."
       : !String(studentNameDraft ?? "").trim()
         ? "학생 이름을 입력하면 개인 최고 기록과 배지를 저장할 수 있어요."
         : "";
@@ -41,7 +41,7 @@ export function useActivityProgression({
     }
 
     if (!schoolId || !schoolName || !grade) {
-      setProgressionError("학교와 학년을 확인한 뒤 다시 시도해 주세요.");
+      setProgressionError("학년 정보를 확인한 뒤 다시 시도해 주세요.");
       return;
     }
 

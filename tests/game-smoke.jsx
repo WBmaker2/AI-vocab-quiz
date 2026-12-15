@@ -2,9 +2,13 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AppErrorBoundary } from "../src/components/AppErrorBoundary.jsx";
 import { ListeningQuiz } from "../src/components/ListeningQuiz.jsx";
+import { ModeSelector } from "../src/components/ModeSelector.jsx";
+import { SentenceOrderQuiz } from "../src/components/SentenceOrderQuiz.jsx";
 import { SpeakingQuiz } from "../src/components/SpeakingQuiz.jsx";
 import { StudentBingoJoin } from "../src/components/StudentBingoJoin.jsx";
 import { TeacherWorkspace } from "../src/components/TeacherWorkspace.jsx";
+import { TeacherSentenceTab } from "../src/components/teacher/TeacherSentenceTab.jsx";
+import { parseSentenceLines } from "../src/utils/sentenceOrder.js";
 import { WordDictationGame } from "../src/components/WordDictationGame.jsx";
 import { WordFishingGame } from "../src/components/WordFishingGame.jsx";
 import { WordMatchingGame } from "../src/components/WordMatchingGame.jsx";
@@ -62,6 +66,91 @@ const progressionContext = {
   teacherName: "김선생",
 };
 
+const sentenceQuizItems = [
+  {
+    id: "sentence-1",
+    order: 1,
+    unit: "3",
+    text: "I like apples.",
+    tokens: ["I", "like", "apples", "."],
+    createdAt: "2026-12-15T00:00:00.000Z",
+  },
+];
+
+function createFakeSentenceManager() {
+  const emptyPlan = {
+    ok: true,
+    plans: [],
+    errors: [],
+    summary: {
+      unitCount: 0,
+      addedCount: 0,
+      removedCount: 0,
+      skippedDuplicateCount: 0,
+      publishedChangeCount: 0,
+      unchangedUnitCount: 2,
+    },
+  };
+
+  return {
+    activeGrade: "3",
+    mode: "single",
+    setMode() {},
+    catalog: [],
+    catalogLoaded: true,
+    loading: false,
+    saving: false,
+    status: "",
+    error: "",
+    knownUnits: ["1", "2"],
+    activate: async () => {},
+    refreshCatalog: async () => [],
+    changeGrade() {},
+    addCustomUnit: () => ({ ok: true, unit: "3", error: "" }),
+    hasUnsavedChanges: false,
+    discardEdits() {},
+    single: {
+      unit: "1",
+      existingSet: null,
+      items: [],
+      published: false,
+      hasUnsavedChanges: false,
+      selectUnit() {},
+      addSentences: () => ({
+        ok: true,
+        addedCount: 0,
+        skippedDuplicateCount: 0,
+        errors: [],
+      }),
+      updateSentence: () => ({ ok: true, error: "" }),
+      removeSentence() {},
+      moveSentence() {},
+      setPublished() {},
+      discardChanges() {},
+      save: async () => false,
+      deleteSet: async () => false,
+    },
+    bulk: {
+      scope: "grade",
+      setScope() {},
+      selectedUnits: [],
+      targetUnits: ["1", "2"],
+      drafts: {},
+      bulkMode: "append",
+      setBulkMode() {},
+      hasUnsavedChanges: false,
+      getDraft: () => ({ inputText: "", published: false }),
+      updateDraft() {},
+      fillFromExisting() {},
+      toggleUnit() {},
+      removeDraft() {},
+      discardChanges() {},
+      buildPlan: () => emptyPlan,
+      save: async () => false,
+    },
+  };
+}
+
 const commonProps = {
   items: fishingItems,
   speech,
@@ -97,6 +186,23 @@ class FakeSpeechRecognition {
 
 if (typeof window !== "undefined" && !window.SpeechRecognition) {
   window.SpeechRecognition = FakeSpeechRecognition;
+}
+
+class ResultSpeechRecognition extends FakeSpeechRecognition {
+  start() {
+    this.onstart?.();
+    window.setTimeout(() => {
+      const alternative = { transcript: "I like apples.", confidence: 0.96 };
+      const result = [alternative];
+      result.isFinal = true;
+      this.onresult?.({ results: [result] });
+      this.onend?.();
+    }, 40);
+  }
+
+  stop() {
+    this.onend?.();
+  }
 }
 
 const teacherProps = {
@@ -187,6 +293,7 @@ const teacherProps = {
     toggleUnit() {},
   },
   canStartBingo: false,
+  sentence: createFakeSentenceManager(),
   onSelectionChange() {},
   onPublisherChange() {},
   onPublishedChange() {},
@@ -228,10 +335,147 @@ function ErrorBoundarySmoke() {
   );
 }
 
+function SentenceTeacherSmoke() {
+  const [mode, setMode] = useState("single");
+  const base = createFakeSentenceManager();
+  const sentence = {
+    ...base,
+    mode,
+    setMode,
+    single: {
+      ...base.single,
+      addSentences(text) {
+        const parsed = parseSentenceLines(text);
+
+        if (parsed.errors.length > 0) {
+          return {
+            ok: false,
+            addedCount: 0,
+            skippedDuplicateCount: 0,
+            errors: parsed.errors,
+          };
+        }
+
+        return {
+          ok: true,
+          addedCount: parsed.valid.length,
+          skippedDuplicateCount: 0,
+          errors: [],
+        };
+      },
+    },
+  };
+
+  return (
+    <TeacherSentenceTab
+      sentence={sentence}
+      gradeOptions={GRADE_OPTIONS}
+      speech={speech}
+    />
+  );
+}
+
+function SentenceLaunchSmoke() {
+  const [selectedUnits, setSelectedUnits] = useState(["1"]);
+  const noop = () => {};
+
+  return (
+    <ModeSelector
+      gradeOptions={GRADE_OPTIONS}
+      remoteConfigured
+      auth={{ signedIn: false }}
+      schoolQuery=""
+      schoolBrowseMode="featured"
+      featuredSchools={[{ id: "school-1", name: "테스트초" }]}
+      featuredSchoolsLoading={false}
+      schoolResults={[]}
+      schoolSearchLoading={false}
+      selectedSchool={{ id: "school-1", name: "테스트초" }}
+      teachers={[{ userId: "teacher-1", teacherName: "김선생" }]}
+      teachersLoading={false}
+      selectedTeacher={{ userId: "teacher-1", teacherName: "김선생" }}
+      selection={{ grade: "3", unit: "1" }}
+      units={["1", "2"]}
+      matchingUnits={[]}
+      vocabularyLoading={false}
+      matchingLoading={false}
+      initialMatchingPanelOpen={false}
+      unitsLoading={false}
+      status=""
+      error=""
+      hasVocabulary
+      currentItemCount={6}
+      sentenceUnits={[
+        { unit: "1", count: 3 },
+        { unit: "2", count: 2 },
+      ]}
+      sentenceSelectedUnits={selectedUnits}
+      sentenceLoading={false}
+      sentencePreparing={false}
+      sentenceError=""
+      onSchoolQueryChange={noop}
+      onSearchSchools={noop}
+      onChooseSchool={noop}
+      onChooseTeacher={noop}
+      onSelectionChange={noop}
+      onLoadSet={noop}
+      onToggleMatchingUnit={noop}
+      onSeedMatchingUnits={noop}
+      onLoadMatchingSet={async () => false}
+      onToggleSentenceUnit={(unit) =>
+        setSelectedUnits((current) =>
+          current.includes(unit)
+            ? current.filter((entry) => entry !== unit)
+            : [...current, unit].sort(),
+        )
+      }
+      onLoadSentenceSets={async () => false}
+      onOpenSentenceOrder={noop}
+      onOpenTeacher={noop}
+      onOpenListening={noop}
+      onOpenSpeaking={noop}
+      onOpenDictation={noop}
+      onOpenMatching={noop}
+      onOpenFishing={noop}
+      onOpenSpelling={noop}
+      onOpenTyping={noop}
+      onOpenBingo={noop}
+    />
+  );
+}
+
 function renderActivity(activity) {
   switch (activity) {
     case "error-boundary":
       return <ErrorBoundarySmoke />;
+    case "sentence-launch":
+      return <SentenceLaunchSmoke />;
+    case "sentence-pronounce":
+      window.SpeechRecognition = ResultSpeechRecognition;
+      window.webkitSpeechRecognition = ResultSpeechRecognition;
+      return (
+        <SentenceOrderQuiz
+          items={sentenceQuizItems}
+          selectedUnits={["3"]}
+          speech={speech}
+          celebration={celebration}
+          studentGrade="3"
+          onBack={() => {}}
+        />
+      );
+    case "sentence-order":
+      return (
+        <SentenceOrderQuiz
+          items={sentenceQuizItems}
+          selectedUnits={["3"]}
+          speech={speech}
+          celebration={celebration}
+          studentGrade="3"
+          onBack={() => {}}
+        />
+      );
+    case "teacher-sentence":
+      return <SentenceTeacherSmoke />;
     case "listening":
       return <ListeningQuiz {...commonProps} studentGrade="3" />;
     case "speaking":

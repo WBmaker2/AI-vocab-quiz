@@ -189,7 +189,7 @@ export function GameLeaderboardPanel({
       .replace(/\s+/g, " ");
 
     if (!canUseLeaderboard) {
-      setLeaderboardError("학교와 학년 정보를 확인한 뒤 다시 시도해 주세요.");
+      setLeaderboardError("학년 정보를 확인한 뒤 다시 시도해 주세요.");
       return;
     }
 
@@ -285,7 +285,7 @@ export function GameLeaderboardPanel({
 
       {remoteConfigured && !canUseLeaderboard ? (
         <p className="result-copy">
-          현재 선택한 학교 또는 학년 정보가 없어 이번 점수는 저장할 수 없습니다.
+          학년 정보가 없어 이번 점수는 저장할 수 없습니다.
         </p>
       ) : null}
 

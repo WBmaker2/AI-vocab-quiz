@@ -17,10 +17,10 @@ test("getAppChromeLayout keeps the home screen hero fully expanded", () => {
 const compactLayouts = [
   [
     "teacher",
-    "Teacher Workspace",
-    "교사 관리",
-    "단어 세트와 수업 활동을 준비하세요.",
-    "교사 관리 화면",
+    "Curriculum Admin",
+    "학습 자료 관리",
+    "초등학교 3~6학년 영어 YBM(최) 교과 학습 자료를 관리하세요.",
+    "학습 자료 관리 화면",
   ],
   [
     "listening",
@@ -35,6 +35,13 @@ const compactLayouts = [
     "말하기 연습",
     "영어 단어를 듣고 또렷하게 말해보세요.",
     "말하기 연습 화면",
+  ],
+  [
+    "sentence-order",
+    "Sentence Order",
+    "문장 순서 맞추기",
+    "문장을 듣고 단어와 문장 부호를 알맞은 순서로 놓아 보세요.",
+    "문장 순서 맞추기 화면",
   ],
   [
     "matching",

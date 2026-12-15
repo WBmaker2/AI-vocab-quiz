@@ -6,6 +6,7 @@ import { initializeFirebaseAppCheck } from "./lib/firebaseAppCheck.js";
 import { initObservability } from "./lib/observability.js";
 import "./styles/global.css";
 import "./styles/wordSpelling.css";
+import "./styles/sentenceOrder.css";
 
 void initializeFirebaseAppCheck().catch((error) => {
   if (import.meta.env.DEV) {

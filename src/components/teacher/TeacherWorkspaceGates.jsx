@@ -35,7 +35,7 @@ export function RemoteConfigGate({ onBack }) {
       <article className="empty-card">
         <h3>Firebase 환경 변수가 필요합니다</h3>
         <p>
-          Google 로그인과 교사별 단어 저장을 사용하려면 Firebase 웹 앱 설정값을
+          Google 로그인과 학습 자료 저장을 사용하려면 Firebase 웹 앱 설정값을
           먼저 입력하세요.
         </p>
       </article>
@@ -45,10 +45,10 @@ export function RemoteConfigGate({ onBack }) {
 
 export function LoadingGate({ onBack }) {
   return (
-    <GateShell eyebrow="Teacher Mode" title="선생님 정보를 확인하는 중입니다" actions={<HomeButton onBack={onBack} />}>
+    <GateShell eyebrow="Teacher Mode" title="관리자 정보를 확인하는 중입니다" actions={<HomeButton onBack={onBack} />}>
       <article className="empty-card">
         <h3>잠시만 기다리세요</h3>
-        <p>로그인 상태와 선생님 프로필을 확인하고 있습니다.</p>
+        <p>로그인 상태와 관리자 정보를 확인하고 있습니다.</p>
       </article>
     </GateShell>
   );
@@ -59,8 +59,9 @@ export function SignInGate({ onBack, auth }) {
     <GateShell eyebrow="Teacher Mode" title="Google 로그인 후 시작" actions={<HomeButton onBack={onBack} />}>
       <article className="form-card">
         <p className="inline-hint">
-          선생님 모드는 Google 로그인 후 사용할 수 있습니다. 로그인하면 내
-          학교와 단어 세트만 관리할 수 있습니다.
+          학습 자료 관리 화면은 Google 로그인 후 사용할 수 있습니다. 승인된
+          관리자는 초등학교 3~6학년 영어 YBM(최) 교과의 단어·문장 학습 자료를
+          관리할 수 있습니다.
         </p>
         {auth.error ? (
           <p className="inline-hint warning-hint">{auth.error}</p>
@@ -79,7 +80,7 @@ export function ProfileErrorGate({ auth, profileError }) {
   return (
     <GateShell
       eyebrow="Teacher Mode"
-      title="선생님 정보를 불러오지 못했습니다"
+      title="관리자 정보를 불러오지 못했습니다"
       actions={<SignOutButton onSignOut={auth.signOut} />}
     >
       <article className="empty-card">
@@ -95,8 +96,8 @@ export function OnboardingGate({ onBack, auth, onboarding }) {
     <section className="workspace-panel">
       <div className="section-heading">
         <div>
-          <p className="mode-label">Teacher Onboarding</p>
-          <h2>선생님 정보 등록</h2>
+          <p className="mode-label">Curriculum Admin</p>
+          <h2>관리자 정보 등록</h2>
         </div>
         <div className="toolbar-row">
           <HomeButton onBack={onBack} />
@@ -106,24 +107,13 @@ export function OnboardingGate({ onBack, auth, onboarding }) {
 
       <article className="form-card">
         <p className="inline-hint">
-          처음 한 번만 학교 이름과 선생님 이름을 등록하면, 이후에는 내 단어
-          세트만 관리할 수 있습니다.
+          초등학교 3~6학년 영어 YBM(최) 교과 전용 학습 자료를 관리할 관리자
+          이름을 입력하세요. 승인 후 단어·문장 학습 자료를 등록할 수 있습니다.
         </p>
 
         <div className="form-grid compact-grid">
           <label className="field field-wide">
-            <span>학교 이름</span>
-            <input
-              value={onboarding.schoolName}
-              onChange={(event) =>
-                onboarding.updateField("schoolName", event.target.value)
-              }
-              placeholder="예: 서울초등학교"
-            />
-          </label>
-
-          <label className="field field-wide">
-            <span>선생님 이름</span>
+            <span>관리자 이름</span>
             <input
               value={onboarding.teacherName}
               onChange={(event) =>
@@ -134,26 +124,10 @@ export function OnboardingGate({ onBack, auth, onboarding }) {
           </label>
         </div>
 
-        {onboarding.searching ? (
-          <p className="inline-hint">비슷한 학교를 찾는 중입니다...</p>
-        ) : null}
-
-        {onboarding.suggestions.length > 0 ? (
-          <div className="selection-chip-group" aria-label="학교 추천">
-            {onboarding.suggestions.map((school) => (
-              <button
-                key={school.id}
-                className="choice-chip"
-                onClick={() => onboarding.chooseSchool(school)}
-              >
-                {school.name}
-              </button>
-            ))}
-          </div>
-        ) : null}
-
         {onboarding.error ? (
-          <p className="inline-hint warning-hint">{onboarding.error}</p>
+          <p className="inline-hint warning-hint" role="alert">
+            {onboarding.error}
+          </p>
         ) : null}
         {onboarding.status ? (
           <p className="inline-hint success-hint">{onboarding.status}</p>
@@ -165,7 +139,7 @@ export function OnboardingGate({ onBack, auth, onboarding }) {
             onClick={onboarding.save}
             disabled={onboarding.saving}
           >
-            {onboarding.saving ? "저장 중..." : "선생님 정보 저장"}
+            {onboarding.saving ? "저장 중..." : "관리자 정보 저장"}
           </button>
         </div>
       </article>
@@ -189,14 +163,11 @@ export function ApprovalPendingGate({ onBack, auth, profile }) {
 
       <article className="approval-wait-card">
         <p className="mode-label">Approval Requested</p>
-        <h3>관리자 확인 후 단어 세트를 관리할 수 있습니다</h3>
+        <h3>관리자 확인 후 학습 자료를 관리할 수 있습니다</h3>
         <p>
-          {profile.schoolName} · {profile.teacherName} 정보로 승인 요청이
-          접수되었습니다. 학교 관리자가 승인하면 이 화면에서 관리 기능을 바로
-          사용할 수 있습니다.
-        </p>
-        <p className="inline-hint">
-          학교 정보가 잘못되었다면 관리자에게 문의해 주세요.
+          {profile.teacherName} 관리자 정보로 승인 요청이 접수되었습니다. 승인
+          되면 이 화면에서 초등학교 3~6학년 영어 YBM(최) 교과 학습 자료를 바로
+          관리할 수 있습니다.
         </p>
       </article>
     </section>

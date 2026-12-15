@@ -1,3 +1,4 @@
+import { CURRICULUM } from "../../constants/curriculum.js";
 import { LEADERBOARD_PERIOD_DEFINITIONS } from "../../utils/leaderboard.js";
 import { TeacherWeakWordsPanel } from "./TeacherWeakWordsPanel.jsx";
 import {
@@ -62,14 +63,14 @@ export function TeacherLeaderboardTab({ profile, gradeOptions = [], leaderboard 
       </div>
 
       <p className="inline-hint">
-        현재 학교의 같은 학년 기준으로 {activeLeaderboardDefinition.label} 리더보드를
-        관리하고, 우리학교 전체 순위 탭까지 함께 확인할 수 있습니다.
+        {CURRICULUM.scopeName} 학습 자료를 이용하는 같은 학년 학생들의{" "}
+        {activeLeaderboardDefinition.label} 리더보드를 관리하고, 전체 순위 탭까지
+        함께 확인할 수 있습니다.
       </p>
 
-      {!profile?.schoolId ? (
+      {!profile?.userId ? (
         <p className="inline-hint warning-hint">
-          학교 정보가 없어 리더보드 관리 기능을 사용할 수 없습니다. 먼저 학교와
-          선생님 정보를 확인해 주세요.
+          관리자 로그인 정보가 없어 리더보드 관리 기능을 사용할 수 없습니다.
         </p>
       ) : (
         <>
@@ -214,7 +215,7 @@ export function TeacherLeaderboardTab({ profile, gradeOptions = [], leaderboard 
         </>
       )}
     </article>
-    <TeacherWeakWordsPanel schoolId={profile?.schoolId} gradeOptions={gradeOptions} />
+    <TeacherWeakWordsPanel schoolId={CURRICULUM.scopeId} gradeOptions={gradeOptions} />
     </>
   );
 }
