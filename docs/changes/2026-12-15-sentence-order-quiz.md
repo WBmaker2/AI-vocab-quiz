@@ -65,4 +65,4 @@
 - 기존 운영 단어 세트 44개는 모두 `와이비엠 최희경` 출판사로 공개되어 있어 데이터 이관 없이 학년·단원 직접 조회로 바로 사용할 수 있습니다.
 - 학생 리더보드·개인 기록 범위가 `ybm-choi-curriculum`으로 바뀌므로 기존 학교 기준 리더보드 기록은 새 범위에 표시되지 않습니다.
 - 2026-12-15에 `firebase deploy --only firestore:rules --project talking-vocab-quiz`로 Firestore 규칙을 운영 환경에 먼저 배포했습니다. 배포 후 비로그인 상태에서 `sentenceSets` 공개 문서 쿼리가 권한 오류 없이 성공하는 것을 확인했습니다.
-- 프론트엔드(Vercel production)는 아직 새 버전으로 배포하지 않았습니다.
+- 2026-12-15에 `main` 브랜치를 push하고 Vercel production에 `v1.22.0`을 배포했습니다. 배포 후 https://talking-vacab-quiz.vercel.app 에서 버전 `v1.22.0`, YBM(최) 교과서 안내문, 학년(3~6학년)·단원 선택, 학교 검색 제거를 확인했습니다.
