@@ -44,8 +44,10 @@ Spreadsheet bulk import accepts modern `.xlsx` files only. Re-save legacy
 
 The current operating baseline is [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
-- **Vercel production** is the primary live environment: `https://talking-vacab-quiz.vercel.app`
-- Firebase Hosting remains a secondary path: `https://talking-vocab-quiz.web.app`
+- **Firebase Hosting** is the primary live environment: `https://talking-vocab-quiz.web.app/`
+  - Deploy with `npx firebase deploy --only hosting --project talking-vocab-quiz --non-interactive`
+  - The predeploy build uses `talking-vocab-quiz.web.app` as the Firebase Auth domain.
+- Vercel (`https://talking-vacab-quiz.vercel.app`) remains only as a legacy/backup path.
 - Firestore rules are deployed separately from the frontend.
 - Shared vocabulary storage uses Firebase so teachers and students can work across different devices
 

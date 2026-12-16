@@ -272,9 +272,9 @@
 - 현재 코드 버전: **v1.22.0**
 - v1.22.0: 초등학교 3~6학년 영어 YBM(최) 교과서 전용 전환(학교·선생님 선택 제거, 교과서 안내문, 다른 학교·출판사 등록 기능 삭제), 문장 순서 맞추기 퀴즈, 관리자 `문장 순서` 탭, `sentenceSets` 컬렉션·보안 규칙 추가
 - v1.19.1: 학교 검색 인덱스, 배포 보안 헤더, 선택적 App Check, axe 접근성 검사, ESLint 경고 0개
-- 현재 라이브 배포: **Vercel production**
-- 현재 라이브 주소: <https://talking-vacab-quiz.vercel.app>
-- Firebase Hosting 라이브 주소: <https://talking-vocab-quiz.web.app>
+- 현재 라이브 배포: **Firebase Hosting** (`talking-vocab-quiz`)
+- 현재 라이브 주소: <https://talking-vocab-quiz.web.app/>
+- 이전/예비 Vercel 주소: <https://talking-vacab-quiz.vercel.app>
 - 운영·배포·검증 기준: [`docs/OPERATIONS.md`](OPERATIONS.md) (최우선)
 
 ### 8.0.2 2026-08-12 Firebase Hosting 마이그레이션 및 배포
@@ -483,7 +483,7 @@
 - 학급 빙고는 실시간 상태, 교사 호스트 화면, 학생 보드, Firestore rules가 함께 얽혀 있으므로 작은 수정도 전체 흐름을 같이 확인해야 합니다.
 - 버전 번호와 update info 기록은 사용자에게 실제로 보이므로, 사용자-visible 변경이 있으면 같이 올려주는 것이 좋습니다.
 - 교사 화면 상단은 최근에 compact 구조로 줄였으므로, 상단 카드/안내를 다시 키우는 변경은 teacher 화면의 세로 공간에 직접 영향을 줍니다.
-- 배포는 Vercel 기준으로 운영하고, 로컬 확인 후 push -> production deploy 순서를 지키는 편이 안전합니다.
+- 배포는 Firebase Hosting(`https://talking-vocab-quiz.web.app/`) 기준으로 운영하고, 로컬 확인 후 push -> `npx firebase deploy --only hosting --project talking-vocab-quiz --non-interactive` 순서로 진행합니다. Vercel은 이전/예비 경로로만 사용합니다.
 
 ## 11. 추천 사용 방식
 

@@ -4,11 +4,25 @@
 
 ## Canonical Deployment Target
 
-This project uses **Vercel** as the default and preferred deployment platform.
+This project uses **Firebase Hosting** (`talking-vocab-quiz`) as the default and primary deployment platform.
 
-- Deploy changes to Vercel after code updates.
-- Treat the Vercel deployment as the primary live environment.
-- Do not add alternate deployment-specific routing or asset path workarounds unless requirements change explicitly.
+- Primary live URL: <https://talking-vocab-quiz.web.app/>
+- Firebase project: `talking-vocab-quiz`
+- Hosting site: `talking-vocab-quiz`
+
+Deploy the frontend with:
+
+```bash
+npx firebase deploy --only hosting --project talking-vocab-quiz --non-interactive
+```
+
+The Firebase Hosting predeploy hook runs `npm run build:firebase`, which builds
+the app with `VITE_FIREBASE_AUTH_DOMAIN=talking-vocab-quiz.web.app` so Google
+sign-in uses the same hosting origin.
+
+Vercel (`https://talking-vacab-quiz.vercel.app`) is kept only as a legacy/backup
+path. Do not deploy new releases to Vercel unless the project owner explicitly
+asks for it.
 
 ## Git Workflow
 
@@ -20,7 +34,8 @@ For normal project updates, use this order:
 4. Run `npm test`, `npm run lint`, `npm run test:rules`, `npm run test:activities`, `npm run build`, `npm run test:smoke`, and `npm audit --omit=dev`
 5. Commit the change to Git
 6. Push to the remote repository
-7. Deploy to Vercel
+7. Deploy to Firebase Hosting (`https://talking-vocab-quiz.web.app/`)
+8. If Firestore rules changed, deploy them separately with `npx firebase deploy --only firestore:rules --project talking-vocab-quiz --non-interactive`
 
 ## Mandatory Release Record
 
@@ -40,17 +55,20 @@ Do not deploy a meaningful behavior change if these records are missing.
 
 - `unit-build-smoke`: production dependency audit, unit tests, one build,
   Chromium installation, and browser smoke.
+- `static-checks`: ESLint with zero warnings.
+- `game-smoke`: activity component smoke checks.
 - `firestore-rules`: Firestore emulator rules tests in a separate required
   job.
 
-## Vercel-First Rule
+## Firebase Hosting-First Rule
 
 When implementing or refactoring:
 
-- Prefer Vercel-compatible static deployment behavior
-- Do not add host-specific redirects, alternate static output folders, or legacy multi-target deployment workarounds for new changes
-- If deployment assumptions conflict, choose the Vercel-friendly option
+- Keep the app compatible with Firebase Hosting static SPA deployment (`dist` + rewrite to `/index.html`)
+- Do not add host-specific redirects, alternate static output folders, or Vercel-only deployment workarounds for new changes
+- Verify the live release at `https://talking-vocab-quiz.web.app/` after deployment
+- Update `docs/agent-memory.md` and `docs/OPERATIONS.md` if the deployment address or command changes
 
 ## Change in Policy
 
-Only change this policy if the project owner explicitly decides to switch away from Vercel or support multiple deployment targets.
+- 2026-12-16: The project owner explicitly designated `https://talking-vocab-quiz.web.app/` as the default deployment address. Firebase Hosting is now the primary target and Vercel is legacy/backup.

@@ -1,8 +1,8 @@
 # 운영 기준 문서
 
-- 최종 갱신: 2026-12-15
+- 최종 갱신: 2026-12-16
 - 현재 버전: `v1.22.0`
-- 라이브 주소: <https://talking-vacab-quiz.vercel.app>
+- 라이브 주소: <https://talking-vocab-quiz.web.app/>
 - Firebase 프로젝트: `talking-vocab-quiz`
 
 이 문서는 현재 운영·배포·검증 기준의 **단일 출처**입니다. README, handoff, PRD, deployment policy가 서로 다르게 설명할 경우 이 문서를 우선합니다.
@@ -11,13 +11,14 @@
 
 | 구분 | 상태 | 주소 |
 |---|---|---|
-| Vercel production | **기본 운영 대상** | https://talking-vacab-quiz.vercel.app |
-| Firebase Hosting | 보조/대체 경로 | https://talking-vocab-quiz.web.app |
+| Firebase Hosting | **기본 운영 대상** | https://talking-vocab-quiz.web.app |
+| Vercel production | 이전/예비 경로 | https://talking-vacab-quiz.vercel.app |
 | Firestore | 운영 데이터 | Firebase 프로젝트 `talking-vocab-quiz` |
 
-- 앱 코드는 Vercel에 배포합니다.
-- Firestore 규칙은 Vercel 배포와 별개로 Firebase에 배포합니다.
-- Firebase Hosting은 필요할 때만 보조 경로로 사용합니다.
+- 앱 코드는 Firebase Hosting 사이트 `talking-vocab-quiz`에 배포합니다.
+- 기본 배포 명령은 `npx firebase deploy --only hosting --project talking-vocab-quiz --non-interactive`입니다. predeploy로 `npm run build:firebase`가 실행되어 `authDomain`이 `talking-vocab-quiz.web.app`으로 빌드됩니다.
+- Vercel은 이전/예비 경로로만 유지하고, 별도 요청이 없으면 새 배포 대상으로 사용하지 않습니다.
+- Firestore 규칙은 Hosting 배포와 별개로 `firebase deploy --only firestore:rules`로 배포합니다.
 
 ## 2. 릴리스 순서
 
@@ -27,9 +28,9 @@
 4. 아래 검증 명령 실행
 5. `git status`, `git diff` 확인 후 의도한 파일만 커밋
 6. 원격 브랜치에 push
-7. Vercel production 배포
-8. Firestore 규칙이 바뀌었다면 Firebase 규칙 배포
-9. 라이브 버전·핵심 활동 확인
+7. Firebase Hosting 배포 (`npx firebase deploy --only hosting --project talking-vocab-quiz --non-interactive`)
+8. Firestore 규칙이 바뀌었다면 Firebase 규칙 배포 (`npx firebase deploy --only firestore:rules --project talking-vocab-quiz --non-interactive`)
+9. https://talking-vocab-quiz.web.app/ 라이브 버전·핵심 활동 확인
 
 ## 3. 필수 검증
 

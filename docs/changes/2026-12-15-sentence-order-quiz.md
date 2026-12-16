@@ -66,3 +66,4 @@
 - 학생 리더보드·개인 기록 범위가 `ybm-choi-curriculum`으로 바뀌므로 기존 학교 기준 리더보드 기록은 새 범위에 표시되지 않습니다.
 - 2026-12-15에 `firebase deploy --only firestore:rules --project talking-vocab-quiz`로 Firestore 규칙을 운영 환경에 먼저 배포했습니다. 배포 후 비로그인 상태에서 `sentenceSets` 공개 문서 쿼리가 권한 오류 없이 성공하는 것을 확인했습니다.
 - 2026-12-15에 `main` 브랜치를 push하고 Vercel production에 `v1.22.0`을 배포했습니다. 배포 후 https://talking-vacab-quiz.vercel.app 에서 버전 `v1.22.0`, YBM(최) 교과서 안내문, 학년(3~6학년)·단원 선택, 학교 검색 제거를 확인했습니다.
+- 2026-12-16에 기본 배포 주소를 Firebase Hosting으로 전환하고 https://talking-vocab-quiz.web.app/ 에 `v1.22.0`을 배포했습니다. 자세한 내용은 [`docs/changes/2026-12-16-firebase-hosting-primary.md`](2026-12-16-firebase-hosting-primary.md)를 참고하세요.

@@ -5,6 +5,17 @@
 
 ## 사용자 운영 선호
 
+### 2026-12-16
+
+- **기본 배포 주소는 `https://talking-vocab-quiz.web.app/` (Firebase Hosting)이다.**
+  - 프로젝트: `talking-vocab-quiz`, Hosting 사이트: `talking-vocab-quiz`
+  - 앞으로 별도 요청이 없으면 커밋·푸시 후 프론트엔드는 항상 Firebase Hosting에 배포한다.
+  - 배포 명령: `npx firebase deploy --only hosting --project talking-vocab-quiz --non-interactive`
+  - `build:firebase` predeploy가 실행되어 `authDomain`이 `talking-vocab-quiz.web.app`으로 빌드된다.
+  - Firestore 규칙 변경이 있으면 같은 릴리스에서 규칙도 별도 배포한다: `npx firebase deploy --only firestore:rules --project talking-vocab-quiz --non-interactive`
+  - Vercel(`https://talking-vacab-quiz.vercel.app`)은 이전/예비 경로로만 두고 기본 배포 대상으로 사용하지 않는다.
+  - 배포 후에는 `https://talking-vocab-quiz.web.app/`에서 라이브 버전과 핵심 화면을 확인하고 보고에 전체 URL을 포함한다.
+
 ### 2026-04-12
 
 - 주요 개선 사항이 있으면 **배포 전에 문서에 먼저 기록**합니다.
