@@ -55,4 +55,11 @@
 
 ## 배포
 
-- 커밋·푸시 후 Firebase Hosting(`talking-vocab-quiz`)에 배포하고 라이브 버전 `v1.23.1`을 확인합니다.
+- 커밋 `aba33dc`를 `main`에 푸시하고 Firebase Hosting(`talking-vocab-quiz`)에 배포했습니다.
+- 라이브 주소: <https://talking-vocab-quiz.web.app/>
+- 배포 후 캐시를 비운 브라우저로 확인한 결과:
+  - 홈 버전 `v1.23.1`, 업데이트 내역 첫 항목 `v1.23.1`
+  - 빙고 참여 코드 입력창 예시 `482913`, 숫자 6자리 제한(영문 입력 시 무시), 코드·이름 입력 전 참여 버튼 비활성화
+  - 짝 맞추기에서 `안녕`+`hello` 중복 뜻 조합이 오답 없이 맞춤 처리됨
+  - 듣기 단어 그림에 `aria-label` 없음, `aria-hidden="true"` 적용
+  - 콘솔 예외·HTTP 오류 0건
