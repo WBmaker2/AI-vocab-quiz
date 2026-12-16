@@ -5,6 +5,7 @@ import {
   getPronunciationGrade,
 } from "../../utils/sentencePronunciation.js";
 import { getGuidance } from "../speaking/speakingMessages.js";
+import { canOfferOnDeviceRetry } from "../../utils/onDeviceSpeech.js";
 
 const WORD_STATUS_LABELS = {
   correct: "정확히 인식됨",
@@ -43,6 +44,7 @@ export function SentencePronunciationChallenge({
     lang: "en-US",
     maxAlternatives: 3,
     interimResults: true,
+    onDeviceQuality: "dictation",
   });
   const [status, setStatus] = useState("idle");
   const [result, setResult] = useState(null);
@@ -103,6 +105,19 @@ export function SentencePronunciationChallenge({
       setChallengeError("speech-recognition-start-failed");
       setStatus("error");
     }
+  }
+
+  function startLocalAttempt() {
+    if (!recognition.localSupported || recognition.localPreparing) {
+      return;
+    }
+
+    speech?.cancel?.();
+    recognition.reset();
+    setResult(null);
+    setChallengeError("");
+    setStatus("listening");
+    void recognition.startLocal();
   }
 
   function cancelAttempt() {
@@ -182,10 +197,16 @@ export function SentencePronunciationChallenge({
           role="status"
           aria-live="polite"
         >
-          <strong>듣고 있어요...</strong>
+          <strong>
+            {recognition.localPreparing
+              ? "기기 내 음성 인식을 준비하고 있어요..."
+              : "듣고 있어요..."}
+          </strong>
           <p>
-            {recognition.interimTranscript ||
-              "문장을 또박또박 끝까지 말해 보세요."}
+            {recognition.localPreparing
+              ? "처음 한 번만 영어 음성 인식 팩을 내려받습니다."
+              : recognition.interimTranscript ||
+                "문장을 또박또박 끝까지 말해 보세요."}
           </p>
         </div>
       ) : null}
@@ -194,6 +215,19 @@ export function SentencePronunciationChallenge({
         <div className="sentence-pronunciation-error" role="alert">
           <strong>{errorMessage.title}</strong>
           <p>{errorMessage.body}</p>
+          {recognition.localSupported
+            && !recognition.usingOnDevice
+            && canOfferOnDeviceRetry(challengeError) ? (
+              <div className="toolbar-row">
+                <button
+                  type="button"
+                  className="primary-button gi-pulse"
+                  onClick={startLocalAttempt}
+                >
+                  기기에서 음성 인식으로 계속하기
+                </button>
+              </div>
+            ) : null}
         </div>
       ) : null}
 

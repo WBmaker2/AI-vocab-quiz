@@ -176,6 +176,27 @@ async function run() {
         },
       },
       {
+        name: "speaking-network",
+        activity: "speaking-network",
+        action: async (page) => {
+          await page.getByRole("button", { name: "소리 켜고 시작하기" }).click();
+          await page.getByRole("button", { name: "마이크로 말하기" }).click();
+          await page.getByText("음성 인식 서버에 연결하지 못했습니다", { exact: true }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByText("기기에서 직접 확인하기", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "기기에서 음성 인식으로 계속하기" }).click();
+          await page.getByText("맞게 인식되었습니다", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+        },
+      },
+      {
         name: "matching",
         activity: "matching",
         action: async (page) => {

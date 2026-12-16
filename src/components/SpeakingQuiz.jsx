@@ -17,6 +17,7 @@ import { OfflineSpeechFallback } from "./speaking/OfflineSpeechFallback.jsx";
 import { useSpeakingGrading } from "./speaking/useSpeakingGrading.js";
 import { useActivityProgression } from "./progression/useActivityProgression.js";
 import { getGuidance } from "./speaking/speakingMessages.js";
+import { shouldOfferOfflineFallback } from "../utils/onDeviceSpeech.js";
 import { createSpeakingSequence } from "../utils/quiz.js";
 import {
   buildSessionReviewItems,
@@ -49,6 +50,7 @@ export function SpeakingQuiz({
     lang: "en-US",
     maxAlternatives: 3,
     interimResults: true,
+    onDeviceQuality: "command",
     vocabulary: vocabularyWords,
     vocabularyKey,
   });
@@ -258,6 +260,33 @@ export function SpeakingQuiz({
     recognition.start();
   }
 
+  function handleStartLocalListening() {
+    if (!recognition.localSupported || recognition.localPreparing) {
+      return;
+    }
+
+    if (isReviewPlaying) {
+      if (reviewStatus === "correct") {
+        return;
+      }
+
+      setReviewStatus("idle");
+      setReviewAttemptTranscript("");
+      setReviewBlockingError("");
+      void recognition.startLocal();
+      return;
+    }
+
+    if (isLockedAfterCorrect) {
+      return;
+    }
+
+    setStatus("idle");
+    setAttemptTranscript("");
+    setBlockingError("");
+    void recognition.startLocal();
+  }
+
   function handleReplayWord() {
     const targetQuestion = isReviewPlaying ? reviewQuestion : question;
 
@@ -452,6 +481,7 @@ export function SpeakingQuiz({
           canAdvanceReview={canAdvanceReview}
           onReplayWord={handleReplayWord}
           onStartListening={handleStartListening}
+          onStartLocalListening={handleStartLocalListening}
           onResetReviewAttempt={handleResetReviewAttempt}
           onNextReviewQuestion={handleNextReviewQuestion}
         />
@@ -499,8 +529,18 @@ export function SpeakingQuiz({
         canAdvance={canAdvance}
         onReplayWord={handleReplayWord}
         onStartListening={handleStartListening}
+        onStartLocalListening={handleStartLocalListening}
         onTryAgain={handleTryAgain}
         onNext={handleNext}
+        offlineFallback={
+          shouldOfferOfflineFallback(recognition.error) ? (
+            <OfflineSpeechFallback
+              key={question?.id ?? questionIndex}
+              expectedWord={question?.word ?? ""}
+              reason="network"
+            />
+          ) : null
+        }
       />
     </section>
   );

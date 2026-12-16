@@ -5,6 +5,7 @@ import { ScoreBoard } from "../ScoreBoard.jsx";
 import { SpeechRateToggle } from "../SpeechRateToggle.jsx";
 import { SpeechVoiceWarning } from "../SpeechVoiceWarning.jsx";
 import { WordImage } from "../WordImage.jsx";
+import { canOfferOnDeviceRetry } from "../../utils/onDeviceSpeech.js";
 
 export function SpeakingQuestionCard({
   questionIndex,
@@ -22,8 +23,10 @@ export function SpeakingQuestionCard({
   canAdvance,
   onReplayWord,
   onStartListening,
+  onStartLocalListening,
   onTryAgain,
   onNext,
+  offlineFallback = null,
 }) {
   const isSpeaking = Boolean(speech?.speaking || pronunciation?.playing);
   return (
@@ -116,8 +119,32 @@ export function SpeakingQuestionCard({
             <article className="guidance-card" aria-live="polite">
               <strong>{guidance.title}</strong>
               <p>{guidance.body}</p>
+              {recognition.localPreparing ? (
+                <p>
+                  기기 안에 영어 음성 인식 팩을 준비하고 있습니다. 처음 한 번만
+                  내려받습니다.
+                </p>
+              ) : null}
+              {recognition.localSupported
+                && !recognition.usingOnDevice
+                && canOfferOnDeviceRetry(recognition.error) ? (
+                  <div className="toolbar-row">
+                    <button
+                      type="button"
+                      className="primary-button gi-pulse"
+                      onClick={onStartLocalListening}
+                      disabled={recognition.localPreparing || recognition.listening}
+                    >
+                      {recognition.localPreparing
+                        ? "기기 내 음성 인식 준비 중..."
+                        : "기기에서 음성 인식으로 계속하기"}
+                    </button>
+                  </div>
+                ) : null}
             </article>
           ) : null}
+
+          {offlineFallback}
 
           <div className="toolbar-row">
             <button

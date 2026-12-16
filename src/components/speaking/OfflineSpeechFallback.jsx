@@ -9,7 +9,8 @@ import {
   transcribeRecording,
 } from "../../utils/offlineSpeech.js";
 
-export function OfflineSpeechFallback({ expectedWord }) {
+export function OfflineSpeechFallback({ expectedWord, reason = "unsupported" }) {
+  const isNetworkFallback = reason === "network";
   const [phase, setPhase] = useState("idle");
   const [status, setStatus] = useState("");
   const [transcript, setTranscript] = useState("");
@@ -115,9 +116,15 @@ export function OfflineSpeechFallback({ expectedWord }) {
   return (
     <article className="session-review-card">
       <p className="mode-label">Experimental</p>
-      <h4>기기 내 인식으로 연습하기(실험적, 점수 미반영)</h4>
+      <h4>
+        {isNetworkFallback
+          ? "기기에서 직접 확인하기(실험적, 점수 미반영)"
+          : "기기 내 인식으로 연습하기(실험적, 점수 미반영)"}
+      </h4>
       <p className="result-copy">
-        이 브라우저는 실시간 음성 인식을 지원하지 않습니다. 녹음해서 기기 안에서 직접 확인하는 연습만 할 수 있고 점수에는 들어가지 않습니다.
+        {isNetworkFallback
+          ? "음성 인식 서버에 연결하지 못할 때 녹음한 단어를 기기 안에서 직접 확인할 수 있습니다. 처음 한 번은 작은 인식 모델을 내려받고, 점수에는 들어가지 않습니다."
+          : "이 브라우저는 실시간 음성 인식을 지원하지 않습니다. 녹음해서 기기 안에서 직접 확인하는 연습만 할 수 있고 점수에는 들어가지 않습니다."}
       </p>
       {phase === "idle" ? (
         <div className="toolbar-row">

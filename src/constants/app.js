@@ -40,6 +40,16 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.23.0",
+    date: "2026-12-16",
+    summary: [
+      "말하기 연습에서 음성 인식 서버에 연결하지 못할 때 인터넷 없이 기기 안에서 영어를 인식하는 방식으로 다시 시도할 수 있게 했습니다. Chrome·Edge 최신 버전에서 처음 한 번만 영어 음성 인식 팩을 준비합니다.",
+      "기기 내 음성 인식도 사용할 수 없는 브라우저에서는 녹음한 단어를 기기 안에서 직접 확인하는 실험적 연습(점수 미반영)을 같은 화면에서 이어서 할 수 있습니다.",
+      "음성 인식 오류 안내를 학교망 중심에서 벗어나 집이나 학교 어디서나 확인할 수 있도록 광고 차단 확장·VPN·브라우저 종류·최신 업데이트 점검 안내로 바꿨습니다. 웨일·브레이브 같은 Chrome 계열 브라우저의 제한도 구분해 안내합니다.",
+      "문장 순서 맞추기의 발음 도전에서도 기기 내 음성 인식으로 다시 시도할 수 있습니다.",
+    ],
+  },
+  {
     version: "v1.22.0",
     date: "2026-12-15",
     summary: [

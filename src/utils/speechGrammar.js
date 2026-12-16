@@ -1,3 +1,9 @@
+function getGrammarListConstructor() {
+  return typeof window !== "undefined"
+    ? (window.SpeechGrammarList || window.webkitSpeechGrammarList)
+    : null;
+}
+
 export function sanitizeGrammarToken(word) {
   return String(word ?? "")
     .toLowerCase()
@@ -34,9 +40,7 @@ export function attachSpeechGrammar(recognition, grammarText) {
     return false;
   }
 
-  const GrammarList = typeof window !== "undefined"
-    ? (window.SpeechGrammarList || window.webkitSpeechGrammarList)
-    : null;
+  const GrammarList = getGrammarListConstructor();
 
   if (!GrammarList) {
     return false;
@@ -46,6 +50,25 @@ export function attachSpeechGrammar(recognition, grammarText) {
     const list = new GrammarList();
     list.addFromString(grammarText, 1);
     recognition.grammars = list;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearSpeechGrammar(recognition) {
+  if (!recognition) {
+    return false;
+  }
+
+  const GrammarList = getGrammarListConstructor();
+
+  if (!GrammarList) {
+    return false;
+  }
+
+  try {
+    recognition.grammars = new GrammarList();
     return true;
   } catch {
     return false;

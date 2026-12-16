@@ -205,6 +205,36 @@ class ResultSpeechRecognition extends FakeSpeechRecognition {
   }
 }
 
+class NetworkErrorSpeechRecognition extends FakeSpeechRecognition {
+  static async available() {
+    return "downloadable";
+  }
+
+  static async install() {
+    return true;
+  }
+
+  start() {
+    this.onstart?.();
+
+    if (!this.processLocally) {
+      window.setTimeout(() => {
+        this.onerror?.({ error: "network" });
+        this.onend?.();
+      }, 20);
+      return;
+    }
+
+    window.setTimeout(() => {
+      const alternative = { transcript: "apple", confidence: 0.95 };
+      const result = [alternative];
+      result.isFinal = true;
+      this.onresult?.({ results: [result] });
+      this.onend?.();
+    }, 40);
+  }
+}
+
 const teacherProps = {
   gradeOptions: GRADE_OPTIONS,
   publisherOptions: PUBLISHER_OPTIONS,
@@ -480,6 +510,16 @@ function renderActivity(activity) {
       return <ListeningQuiz {...commonProps} studentGrade="3" />;
     case "speaking":
       return <SpeakingQuiz {...commonProps} studentGrade="3" />;
+    case "speaking-network":
+      window.SpeechRecognition = NetworkErrorSpeechRecognition;
+      window.webkitSpeechRecognition = NetworkErrorSpeechRecognition;
+      return (
+        <SpeakingQuiz
+          {...commonProps}
+          items={[{ id: "item-1", word: "apple", meaning: "사과" }]}
+          studentGrade="3"
+        />
+      );
     case "matching":
       return (
         <WordMatchingGame

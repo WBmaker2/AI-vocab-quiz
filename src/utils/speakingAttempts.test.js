@@ -29,6 +29,8 @@ test("shouldCountSpeechRecognitionErrorAsAttempt excludes configuration errors",
   assert.equal(shouldCountSpeechRecognitionErrorAsAttempt("microphone-permission-denied"), false);
   assert.equal(shouldCountSpeechRecognitionErrorAsAttempt("microphone-device-missing"), false);
   assert.equal(shouldCountSpeechRecognitionErrorAsAttempt("speech-recognition-network-error"), false);
+  assert.equal(shouldCountSpeechRecognitionErrorAsAttempt("speech-recognition-local-unavailable"), false);
+  assert.equal(shouldCountSpeechRecognitionErrorAsAttempt("speech-recognition-language-not-supported"), false);
 });
 
 test("getSpeechRecognitionEndFallbackError treats an ended attempt with no result as no-speech", () => {

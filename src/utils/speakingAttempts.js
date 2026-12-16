@@ -8,6 +8,8 @@ const CONFIGURATION_ERROR_VALUES = new Set([
   "speech-recognition-safari-limited",
   "speech-recognition-service-unavailable",
   "speech-recognition-network-error",
+  "speech-recognition-local-unavailable",
+  "speech-recognition-language-not-supported",
   "speech-recognition-start-failed",
   "speech-recognition-stop-failed",
 ]);
