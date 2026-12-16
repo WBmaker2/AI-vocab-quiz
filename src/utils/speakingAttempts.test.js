@@ -4,6 +4,7 @@ import {
   canAdvanceSpeakingQuestion,
   getSpeechRecognitionEndFallbackError,
   shouldCountSpeechRecognitionErrorAsAttempt,
+  shouldRegisterSpeakingMiss,
   SPEAKING_ADVANCE_FAILURE_LIMIT,
 } from "./speakingAttempts.js";
 
@@ -31,6 +32,35 @@ test("shouldCountSpeechRecognitionErrorAsAttempt excludes configuration errors",
   assert.equal(shouldCountSpeechRecognitionErrorAsAttempt("speech-recognition-network-error"), false);
   assert.equal(shouldCountSpeechRecognitionErrorAsAttempt("speech-recognition-local-unavailable"), false);
   assert.equal(shouldCountSpeechRecognitionErrorAsAttempt("speech-recognition-language-not-supported"), false);
+});
+
+test("shouldRegisterSpeakingMiss skips configuration errors and correct answers", () => {
+  assert.equal(
+    shouldRegisterSpeakingMiss({ status: "incorrect", blockingError: "" }),
+    true,
+  );
+  assert.equal(
+    shouldRegisterSpeakingMiss({ status: "empty", blockingError: "" }),
+    true,
+  );
+  assert.equal(
+    shouldRegisterSpeakingMiss({ status: "correct", blockingError: "" }),
+    false,
+  );
+  assert.equal(
+    shouldRegisterSpeakingMiss({
+      status: "idle",
+      blockingError: "microphone-permission-denied",
+    }),
+    false,
+  );
+  assert.equal(
+    shouldRegisterSpeakingMiss({
+      status: "idle",
+      blockingError: "speech-recognition-network-error",
+    }),
+    false,
+  );
 });
 
 test("getSpeechRecognitionEndFallbackError treats an ended attempt with no result as no-speech", () => {

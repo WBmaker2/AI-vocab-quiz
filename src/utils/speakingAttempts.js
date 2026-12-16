@@ -39,6 +39,13 @@ export function canAdvanceSpeakingQuestion({
   );
 }
 
+export function shouldRegisterSpeakingMiss({ status, blockingError }) {
+  return (
+    status !== "correct" &&
+    !normalizeSpeechRecognitionError(blockingError)
+  );
+}
+
 export function getSpeechRecognitionEndFallbackError({
   stopRequested,
   resultReceived,

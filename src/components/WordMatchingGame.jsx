@@ -5,6 +5,7 @@ import {
   calculateMatchingScore,
   createMatchingGameState,
   formatElapsedSeconds,
+  isMatchingCardPairMatch,
   isMatchingCompleteAfterMatch,
 } from "../utils/quiz.js";
 import { MatchingSummary } from "./matching/MatchingSummary.jsx";
@@ -165,7 +166,7 @@ export function WordMatchingGame({
       return undefined;
     }
 
-    if (meaningCard.pairId === wordCard.pairId) {
+    if (isMatchingCardPairMatch(meaningCard, wordCard)) {
       const matchCompletesGame = isMatchingCompleteAfterMatch({
         solvedPairs,
         totalPairs: gameState.totalPairs,

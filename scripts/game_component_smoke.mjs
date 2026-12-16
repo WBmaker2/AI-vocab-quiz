@@ -115,6 +115,33 @@ async function run() {
         },
       },
       {
+        name: "fishing-duplicates",
+        activity: "fishing-duplicates",
+        action: async (page) => {
+          await page.getByText("단어 낚시", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "게임 시작" }).click();
+          await page.getByText("지금 읽은 영어 단어", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          const labels = (await page.locator(".word-fishing-card").allTextContents())
+            .map((label) => label.trim());
+
+          if (labels.length !== 4) {
+            throw new Error(
+              `Expected 4 unique meaning cards, found ${labels.length}: ${labels.join(", ")}`,
+            );
+          }
+
+          if (new Set(labels).size !== labels.length) {
+            throw new Error(`Duplicate meaning cards found: ${labels.join(", ")}`);
+          }
+        },
+      },
+      {
         name: "typing",
         activity: "typing",
         action: async (page) => {
@@ -137,6 +164,60 @@ async function run() {
         },
       },
       {
+        name: "typing-review",
+        activity: "typing-review",
+        action: async (page) => {
+          await page.getByText("영어 단어 타자 게임", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "게임 시작" }).click();
+          const input = page.getByPlaceholder("영어 단어를 입력하세요");
+          await input.waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          for (let attempt = 1; attempt <= 3; attempt += 1) {
+            await input.fill(`wrong${attempt}`);
+            await page.getByRole("button", { name: "입력 완료" }).click();
+            await page.getByText(
+              attempt < 3
+                ? `다시 한 번 써 보세요. ${3 - attempt}번 더 입력할 수 있어요.`
+                : "아쉽지만 이번 문제의 정답은",
+              { exact: false },
+            ).waitFor({
+              state: "visible",
+              timeout: REQUIRED_UI_TIMEOUT_MS,
+            });
+          }
+
+          await page.getByRole("heading", { name: "영어 단어 타자 게임 완료" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "오답 복습 시작" }).click();
+          await page.getByRole("heading", { name: "방금 틀린 단어 다시 쓰기" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await input.fill("apple");
+          await page.getByRole("button", { name: "입력 완료" }).click();
+          await page.getByRole("heading", { name: "영어 단어 타자 오답 복습 완료" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByText("1 / 1", { exact: true }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByText("틀린 단어 1개 중 1개를 바로 다시 썼어요.", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+        },
+      },
+      {
         name: "listening",
         activity: "listening",
         action: async (page) => {
@@ -149,6 +230,20 @@ async function run() {
 
           if (choiceCount < 2) {
             throw new Error(`Expected listening choices, found ${choiceCount}.`);
+          }
+
+          const wordImage = page.locator(".question-card .word-image").first();
+          await wordImage.waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          if ((await wordImage.getAttribute("aria-label")) !== null) {
+            throw new Error("Listening word image should not expose the English word via aria-label.");
+          }
+
+          if ((await wordImage.getAttribute("aria-hidden")) !== "true") {
+            throw new Error("Listening word image should be hidden from screen readers.");
           }
 
           await page.locator(".choice-button").first().click();
@@ -197,6 +292,37 @@ async function run() {
         },
       },
       {
+        name: "speaking-blocked",
+        activity: "speaking-blocked",
+        action: async (page) => {
+          await page.getByRole("button", { name: "소리 켜고 시작하기" }).click();
+          await page.getByRole("button", { name: "마이크로 말하기" }).click();
+          await page.getByText("마이크 권한이 필요합니다", { exact: true }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          const nextButton = page.getByRole("button", { name: "결과 보기" });
+
+          if (await nextButton.isDisabled()) {
+            throw new Error("결과 보기 should be enabled after a microphone configuration error.");
+          }
+
+          await nextButton.click();
+          await page.getByRole("heading", { name: "말하기 연습 완료" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          if ((await page.getByRole("button", { name: "오답 복습 시작" }).count()) !== 0) {
+            throw new Error("Microphone configuration errors should not be recorded as review misses.");
+          }
+
+          if ((await page.getByText("헷갈렸던 말하기 단어", { exact: false }).count()) !== 0) {
+            throw new Error("Microphone configuration errors should not show the review card.");
+          }
+        },
+      },
+      {
         name: "matching",
         activity: "matching",
         action: async (page) => {
@@ -209,6 +335,30 @@ async function run() {
           if (cardCount < 2) {
             throw new Error(`Expected matching cards, found ${cardCount}.`);
           }
+        },
+      },
+      {
+        name: "matching-duplicates",
+        activity: "matching-duplicates",
+        action: async (page) => {
+          await page.getByRole("heading", { name: "단어 짝 맞추기" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          const meaningCards = page.locator(".matching-card-meaning");
+          const wordCards = page.locator(".matching-card-word");
+
+          if ((await meaningCards.count()) !== 5) {
+            throw new Error(`Expected 5 meaning cards, found ${await meaningCards.count()}.`);
+          }
+
+          await meaningCards.filter({ hasText: /^안녕$/ }).first().click();
+          await wordCards.filter({ hasText: /^hello$/ }).click();
+          await page.locator(".matching-card-matched").filter({ hasText: /^안녕$/ }).waitFor({
+            state: "visible",
+            timeout: 1000,
+          });
         },
       },
       {
@@ -421,11 +571,42 @@ async function run() {
         name: "bingo",
         activity: "bingo",
         action: async (page) => {
-          await page.getByPlaceholder("예: BINGO42").waitFor({
+          const codeInput = page.getByPlaceholder("예: 482913");
+          const nameInput = page.getByPlaceholder("학생 이름");
+          const joinButton = page.getByRole("button", { name: "빙고 참여하기" });
+
+          await codeInput.waitFor({
             state: "visible",
             timeout: REQUIRED_UI_TIMEOUT_MS,
           });
-          await page.getByRole("button", { name: "빙고 참여하기" }).waitFor({
+          await joinButton.waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          if (!(await joinButton.isDisabled())) {
+            throw new Error("Join button should be disabled until code and name are filled.");
+          }
+
+          await codeInput.pressSequentially("12ab34-56");
+          const codeValue = await codeInput.inputValue();
+
+          if (codeValue !== "123456") {
+            throw new Error(`Expected digits-only code 123456, got "${codeValue}".`);
+          }
+
+          if (!(await joinButton.isDisabled())) {
+            throw new Error("Join button should stay disabled until the student name is filled.");
+          }
+
+          await nameInput.fill("민수");
+
+          if (await joinButton.isDisabled()) {
+            throw new Error("Join button should be enabled after a 6-digit code and name are filled.");
+          }
+
+          await joinButton.click();
+          await page.getByText("빙고 참여 요청됨", { exact: true }).waitFor({
             state: "visible",
             timeout: REQUIRED_UI_TIMEOUT_MS,
           });

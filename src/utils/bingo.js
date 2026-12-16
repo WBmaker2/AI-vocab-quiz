@@ -217,16 +217,27 @@ export function selectNextBingoWord(items, calledWordIds = [], random = Math.ran
   return shuffle(remainingItems, random)[0];
 }
 
-export function createBingoSessionCode(length = 6) {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const safeLength = Math.max(4, Math.floor(Number(length) || 0));
+export const BINGO_SESSION_CODE_LENGTH = 6;
+
+export function createBingoSessionCode(random = Math.random) {
+  const randomFn = typeof random === "function" ? random : Math.random;
   let code = "";
 
-  for (let index = 0; index < safeLength; index += 1) {
-    code += alphabet[Math.floor(Math.random() * alphabet.length)];
+  for (let index = 0; index < BINGO_SESSION_CODE_LENGTH; index += 1) {
+    const randomValue = Number(randomFn());
+    const safeRandom = Number.isFinite(randomValue)
+      ? Math.min(0.999999, Math.max(0, randomValue))
+      : 0;
+    code += String(Math.floor(safeRandom * 10));
   }
 
   return code;
+}
+
+export function normalizeBingoJoinCodeInput(value) {
+  return String(value ?? "")
+    .replace(/\D/g, "")
+    .slice(0, BINGO_SESSION_CODE_LENGTH);
 }
 
 export function summarizeBingoPlayerStatuses(players) {

@@ -49,6 +49,7 @@ export function WordTypingGame({
   const completionCelebratedRef = useRef(false);
   const announcedQuestionIdRef = useRef("");
   const transitionLockedRef = useRef(false);
+  const reviewScoreRef = useRef(0);
   const [starting, setStarting] = useState(false);
   const pronunciation = usePronunciation(speech);
   const cancelSpeech = speech?.cancel;
@@ -99,6 +100,7 @@ export function WordTypingGame({
     setReviewEntries([]);
     setReviewItems([]);
     setReviewIndex(0);
+    reviewScoreRef.current = 0;
     setReviewScore(0);
     setReviewSummary(null);
     setReviewHintUsedIds([]);
@@ -175,7 +177,7 @@ export function WordTypingGame({
         transitionLockedRef.current = false;
         setReviewSummary({
           total: reviewItems.length,
-          correctedCount: reviewScore,
+          correctedCount: reviewScoreRef.current,
         });
         setPhase("review-complete");
         return;
@@ -259,6 +261,7 @@ export function WordTypingGame({
     setReviewEntries([]);
     setReviewItems([]);
     setReviewIndex(0);
+    reviewScoreRef.current = 0;
     setReviewScore(0);
     setReviewSummary(null);
     setReviewHintUsedIds([]);
@@ -300,7 +303,9 @@ export function WordTypingGame({
     if (isTypingAnswerCorrect(answer, activeQuestion.word)) {
       if (isReviewPhase) {
         transitionLockedRef.current = true;
-        setReviewScore((current) => current + 1);
+        const nextReviewScore = reviewScoreRef.current + 1;
+        reviewScoreRef.current = nextReviewScore;
+        setReviewScore(nextReviewScore);
         setFeedbackTone("correct");
         setFeedbackMessage(`정답입니다! "${activeQuestion.word}"를 정확하게 다시 썼어요.`);
         void celebration?.playSuccess?.();
@@ -368,6 +373,7 @@ export function WordTypingGame({
     announcedQuestionIdRef.current = "";
     setReviewItems(availableReviewItems);
     setReviewIndex(0);
+    reviewScoreRef.current = 0;
     setReviewScore(0);
     setReviewSummary(null);
     setReviewHintUsedIds([]);

@@ -9,6 +9,8 @@ import {
   FISHING_ROUND_DURATION_MS,
   FISHING_ROUND_DURATION_SECONDS,
   formatAverageReactionTime,
+  getFishingRoundFeedback,
+  isFishingCandidateCorrect,
   normalizeFishingItems,
 } from "../utils/wordFishing.js";
 
@@ -151,22 +153,20 @@ export function WordFishingGame({
       setScore((current) => current + gainedScore);
       setCorrectCount((current) => current + 1);
       setReactionTotalMs((current) => current + reactionMs);
-      setFeedbackMessage(
-        `정답! "${round.answer.word}"의 뜻인 "${round.answer.meaning}"를 정확히 낚았어요.`,
-      );
+      setFeedbackMessage(getFishingRoundFeedback("correct", round.answer));
       setFeedbackTone("correct");
       void celebration?.playSuccess?.();
     } else if (outcome === "wrong") {
       speech.cancel();
       setScore((current) => Math.max(0, current + calculateFishingScore({ isCorrect: false })));
       setWrongCount((current) => current + 1);
-      setFeedbackMessage(`아쉬워요! 정답은 "${round.answer.meaning}"였어요.`);
+      setFeedbackMessage(getFishingRoundFeedback("wrong", round.answer));
       setFeedbackTone("wrong");
     } else {
       speech.cancel();
       setMissCount((current) => current + 1);
       setTimeLeft(0);
-      setFeedbackMessage(`놓쳤어요! 정답은 "${round.answer.meaning}"였어요.`);
+      setFeedbackMessage(getFishingRoundFeedback("timeout", round.answer));
       setFeedbackTone("timeout");
     }
 
@@ -278,7 +278,10 @@ export function WordFishingGame({
       return;
     }
 
-    resolveRound(chosen.id === round.answer.id ? "correct" : "wrong", chosen.id);
+    resolveRound(
+      isFishingCandidateCorrect(chosen, round.answer) ? "correct" : "wrong",
+      chosen.id,
+    );
   }
 
   const averageReaction = formatAverageReactionTime(
@@ -387,7 +390,7 @@ export function WordFishingGame({
             <div className="word-fishing-board" role="list" aria-label="단어 낚시 카드 영역">
               {round?.candidates.map((candidate) => {
                 const isSelected = selectedCandidateId === candidate.id;
-                const isAnswer = round.answer.id === candidate.id;
+                const isAnswer = isFishingCandidateCorrect(candidate, round.answer);
                 const showCorrectAnswer =
                   roundLockRef.current && (feedbackTone === "wrong" || feedbackTone === "timeout") && isAnswer;
                 const selectedCorrect = feedbackTone === "correct" && isSelected;

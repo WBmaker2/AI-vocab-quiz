@@ -441,7 +441,7 @@ export function TeacherBingoHost({
             <h3>학생들에게 이 코드를 보여주세요</h3>
             <div className="bingo-code-modal-code">{sessionCode || "-"}</div>
             <p className="bingo-host-copy">
-              학생은 참여 화면에서 이 세션 코드를 입력해 학급 빙고에 들어옵니다.
+              학생은 참여 화면에서 이 숫자 6자리 세션 코드를 입력해 학급 빙고에 들어옵니다.
             </p>
             <div className="toolbar-row">
               <button

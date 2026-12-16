@@ -57,7 +57,7 @@ export function ListeningReviewCard({
             방금 틀린 문제만 다시 모았습니다. 이번에는 뜻을 천천히 골라보세요.
           </p>
 
-          <WordImage item={reviewQuestion} />
+          <WordImage item={reviewQuestion} decorative />
 
           <div className="choices-grid">
             {reviewQuestion?.choices.map((choice) => {

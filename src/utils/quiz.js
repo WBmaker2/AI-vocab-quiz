@@ -32,6 +32,30 @@ function getUniqueMatchingItems(items) {
   );
 }
 
+function normalizeMatchingMeaning(value) {
+  return String(value ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+export function isMatchingCardPairMatch(meaningCard, wordCard) {
+  if (!meaningCard || !wordCard) {
+    return false;
+  }
+
+  const meaningValue = normalizeMatchingMeaning(
+    meaningCard.meaning ?? meaningCard.label,
+  );
+  const wordMeaningValue = normalizeMatchingMeaning(wordCard.meaning);
+
+  if (meaningValue && wordMeaningValue) {
+    return meaningValue === wordMeaningValue;
+  }
+
+  return Boolean(meaningCard.pairId && meaningCard.pairId === wordCard.pairId);
+}
+
 export function createListeningQuestions(items, choicePool = items) {
   const uniqueMeaningItems = getUniqueMeaningItems(choicePool);
   const choiceCount = Math.min(4, uniqueMeaningItems.length);

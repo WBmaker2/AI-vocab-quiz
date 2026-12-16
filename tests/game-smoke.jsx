@@ -25,6 +25,15 @@ const fishingItems = [
   { id: "item-6", word: "egg", meaning: "달걀" },
 ];
 
+const duplicateMeaningItems = [
+  { id: "item-hello", word: "hello", meaning: "안녕" },
+  { id: "item-hi", word: "hi", meaning: "안녕" },
+  { id: "item-am", word: "am", meaning: "~이다" },
+  { id: "item-is", word: "is", meaning: "~이다" },
+  { id: "item-apple", word: "apple", meaning: "사과" },
+  { id: "item-banana", word: "banana", meaning: "바나나" },
+];
+
 const speech = {
   supported: true,
   speaking: false,
@@ -202,6 +211,16 @@ class ResultSpeechRecognition extends FakeSpeechRecognition {
 
   stop() {
     this.onend?.();
+  }
+}
+
+class PermissionDeniedSpeechRecognition extends FakeSpeechRecognition {
+  start() {
+    this.onstart?.();
+    window.setTimeout(() => {
+      this.onerror?.({ error: "not-allowed" });
+      this.onend?.();
+    }, 20);
   }
 }
 
@@ -474,6 +493,32 @@ function SentenceLaunchSmoke() {
   );
 }
 
+function BingoJoinSmoke() {
+  const [joinCode, setJoinCode] = useState("");
+  const [playerName, setPlayerName] = useState("");
+  const [joined, setJoined] = useState(false);
+
+  return (
+    <div>
+      {joined ? <p role="status">빙고 참여 요청됨</p> : null}
+      <StudentBingoJoin
+        sessionCode="482913"
+        sessionTitle="빙고 참여"
+        teacherName="김선생"
+        playerName={playerName}
+        joinCode={joinCode}
+        statusMessage=""
+        errorMessage=""
+        joining={false}
+        onSessionCodeChange={setJoinCode}
+        onPlayerNameChange={setPlayerName}
+        onJoin={() => setJoined(true)}
+        onBack={() => {}}
+      />
+    </div>
+  );
+}
+
 function renderActivity(activity) {
   switch (activity) {
     case "error-boundary":
@@ -520,10 +565,40 @@ function renderActivity(activity) {
           studentGrade="3"
         />
       );
+    case "speaking-blocked":
+      window.SpeechRecognition = PermissionDeniedSpeechRecognition;
+      window.webkitSpeechRecognition = PermissionDeniedSpeechRecognition;
+      Object.defineProperty(window.navigator, "mediaDevices", {
+        configurable: true,
+        value: {
+          getUserMedia: async () => {
+            const error = new Error("Permission denied");
+            error.name = "NotAllowedError";
+            throw error;
+          },
+          enumerateDevices: async () => [],
+        },
+      });
+      return (
+        <SpeakingQuiz
+          {...commonProps}
+          items={[{ id: "item-1", word: "apple", meaning: "사과" }]}
+          studentGrade="3"
+        />
+      );
     case "matching":
       return (
         <WordMatchingGame
           {...commonProps}
+          selectedUnits={["1"]}
+          onChooseUnits={() => {}}
+        />
+      );
+    case "matching-duplicates":
+      return (
+        <WordMatchingGame
+          {...commonProps}
+          items={duplicateMeaningItems.slice(0, 5)}
           selectedUnits={["1"]}
           onChooseUnits={() => {}}
         />
@@ -533,6 +608,7 @@ function renderActivity(activity) {
     case "dictation":
       return <WordDictationGame {...commonProps} studentGrade="3" />;
     case "typing":
+    case "typing-review":
       return (
         <WordTypingGame
           {...commonProps}
@@ -540,24 +616,16 @@ function renderActivity(activity) {
         />
       );
     case "bingo":
-      return (
-        <StudentBingoJoin
-          sessionCode="BINGO42"
-          sessionTitle="빙고 참여"
-          teacherName="김선생"
-          playerName=""
-          joinCode=""
-          statusMessage=""
-          errorMessage=""
-          joining={false}
-          onSessionCodeChange={() => {}}
-          onPlayerNameChange={() => {}}
-          onJoin={() => {}}
-          onBack={() => {}}
-        />
-      );
+      return <BingoJoinSmoke />;
     case "teacher":
       return <TeacherWorkspace {...teacherProps} />;
+    case "fishing-duplicates":
+      return (
+        <WordFishingGame
+          {...commonProps}
+          items={duplicateMeaningItems.slice(0, 6)}
+        />
+      );
     case "fishing":
     default:
       return <WordFishingGame {...commonProps} />;

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   advanceMatchingBoard,
   createListeningQuestions,
+  isMatchingCardPairMatch,
   isMatchingCompleteAfterMatch,
 } from "./quiz.js";
 
@@ -19,6 +20,37 @@ test("createListeningQuestions uses the full pool for distractors when review it
 
   assert.equal(question.choices.length, 4);
   assert.ok(question.choices.includes("사과"));
+});
+
+test("isMatchingCardPairMatch accepts different cards with the same meaning", () => {
+  assert.equal(
+    isMatchingCardPairMatch(
+      { pairId: "hello-id", meaning: "안녕", label: "안녕" },
+      { pairId: "hi-id", meaning: "안녕", label: "hi" },
+    ),
+    true,
+  );
+  assert.equal(
+    isMatchingCardPairMatch(
+      { pairId: "am-id", meaning: "~이다", label: "~이다" },
+      { pairId: "is-id", meaning: " ~이다 ", label: "is" },
+    ),
+    true,
+  );
+  assert.equal(
+    isMatchingCardPairMatch(
+      { pairId: "hello-id", meaning: "안녕", label: "안녕" },
+      { pairId: "bye-id", meaning: "잘 가", label: "goodbye" },
+    ),
+    false,
+  );
+  assert.equal(
+    isMatchingCardPairMatch(
+      { pairId: "same-id", label: "메아리" },
+      { pairId: "same-id", meaning: "", label: "echo" },
+    ),
+    true,
+  );
 });
 
 test("isMatchingCompleteAfterMatch only completes on the final pair", () => {

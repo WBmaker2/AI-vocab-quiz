@@ -23,7 +23,10 @@ import {
   buildSessionReviewItems,
   registerSessionReviewMiss,
 } from "../utils/sessionReview.js";
-import { canAdvanceSpeakingQuestion } from "../utils/speakingAttempts.js";
+import {
+  canAdvanceSpeakingQuestion,
+  shouldRegisterSpeakingMiss,
+} from "../utils/speakingAttempts.js";
 
 const SESSION_REVIEW_LIMIT = 3;
 
@@ -298,11 +301,16 @@ export function SpeakingQuiz({
   }
 
   function handleNext() {
+    const shouldRegisterMiss = shouldRegisterSpeakingMiss({
+      status,
+      blockingError,
+    });
+
     recognition.stop();
     recognition.reset();
     resetQuestionFailureState();
 
-    if (status !== "correct" && question) {
+    if (shouldRegisterMiss && question) {
       setReviewEntries((current) =>
         registerSessionReviewMiss(current, question, "speaking"),
       );

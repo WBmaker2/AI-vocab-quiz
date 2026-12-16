@@ -57,7 +57,7 @@ export function ListeningQuestionCard({
             영어 단어를 듣고 가장 알맞은 뜻을 선택하세요.
           </p>
 
-          <WordImage item={question} />
+          <WordImage item={question} decorative />
 
           <div className="choices-grid">
             {question.choices.map((choice) => {
