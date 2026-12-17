@@ -39,6 +39,7 @@ export function ModeSelector({
   onOpenSpelling,
   onOpenTyping,
   onOpenBingo,
+  onOpenMarble,
 }) {
   const [matchingPanelOpen, setMatchingPanelOpen] = useState(false);
   const [sentencePanelOpen, setSentencePanelOpen] = useState(false);
@@ -342,6 +343,14 @@ export function ModeSelector({
               게임 활동
             </p>
             <div className="stack-actions">
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={onOpenMarble}
+                disabled={!remoteConfigured}
+              >
+                영단어 마블
+              </button>
               <button
                 type="button"
                 className="ghost-button"

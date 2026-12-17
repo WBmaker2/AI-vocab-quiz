@@ -81,6 +81,12 @@ const COMPACT_LAYOUTS = {
     subtitle: "불린 단어를 확인하며 빙고판을 완성하세요.",
     focusLabel: "빙고 보드 화면",
   },
+  marble: {
+    eyebrow: "Word Marble",
+    title: "영단어 마블",
+    subtitle: "주사위를 굴려 단어 땅을 사고, 영어 문제로 복습해요.",
+    focusLabel: "영단어 마블 화면",
+  },
 };
 
 export function getAppChromeLayout(view) {

@@ -12,10 +12,14 @@ import { parseSentenceLines } from "../src/utils/sentenceOrder.js";
 import { WordDictationGame } from "../src/components/WordDictationGame.jsx";
 import { WordFishingGame } from "../src/components/WordFishingGame.jsx";
 import { WordMatchingGame } from "../src/components/WordMatchingGame.jsx";
+import { WordMarbleGame } from "../src/components/WordMarbleGame.jsx";
+import { MarbleQuestionDialog } from "../src/components/marble/MarbleQuestionDialog.jsx";
+import { MarbleResult } from "../src/components/marble/MarbleResult.jsx";
 import { WordSpellingGame } from "../src/components/WordSpellingGame.jsx";
 import { WordTypingGame } from "../src/components/WordTypingGame.jsx";
 import { WordImage } from "../src/components/WordImage.jsx";
 import { GRADE_OPTIONS, PUBLISHER_OPTIONS } from "../src/constants/vocabulary.js";
+import { getMarbleResults } from "../src/utils/marbleEngine.js";
 
 const fishingItems = [
   { id: "item-1", word: "apple", meaning: "사과" },
@@ -61,6 +65,163 @@ const speech = {
 const celebration = {
   playSuccess() {},
   playCompletion() {},
+};
+
+const marbleVocabularyByUnit = {
+  "1": [
+    { id: "m-u1-apple", word: "apple", meaning: "사과", exampleSentence: "I eat an apple." },
+    { id: "m-u1-banana", word: "banana", meaning: "바나나", exampleSentence: "The banana is yellow." },
+    { id: "m-u1-book", word: "book", meaning: "책", exampleSentence: "This is my book." },
+    { id: "m-u1-cat", word: "cat", meaning: "고양이", exampleSentence: "The cat is sleeping." },
+    { id: "m-u1-dog", word: "dog", meaning: "강아지", exampleSentence: "My dog is happy." },
+  ],
+  "2": [
+    { id: "m-u2-egg", word: "egg", meaning: "달걀", exampleSentence: "I want an egg." },
+    { id: "m-u2-fish", word: "fish", meaning: "물고기", exampleSentence: "The fish can swim." },
+    { id: "m-u2-girl", word: "girl", meaning: "소녀", exampleSentence: "The girl is singing." },
+    { id: "m-u2-hat", word: "hat", meaning: "모자", exampleSentence: "This is my hat." },
+  ],
+};
+
+const marbleSentencesByUnit = {
+  "1": [{ id: "m-s-u1-1", text: "I like apples." }],
+  "2": [{ id: "m-s-u2-1", text: "The girl is singing." }],
+};
+
+const marbleDataSource = {
+  listUnits: async () => ["1", "2"],
+  listSentenceUnits: async () => [
+    { unit: "1", count: 1 },
+    { unit: "2", count: 1 },
+  ],
+  fetchVocabularySet: async ({ unit }) => marbleVocabularyByUnit[unit] ?? [],
+  fetchSentenceSet: async ({ unit }) => ({
+    unit,
+    grade: "3",
+    published: true,
+    items: marbleSentencesByUnit[unit] ?? [],
+  }),
+};
+
+let marbleRngState = 20261217;
+
+function marbleRng() {
+  marbleRngState = (Math.imul(marbleRngState, 1664525) + 1013904223) >>> 0;
+  return marbleRngState / 4294967296;
+}
+
+const marbleSpeech = {
+  ...speech,
+  cancel() {},
+  warmup() {
+    return true;
+  },
+  async speakAsync(text) {
+    window.__marbleSpoken = [...(window.__marbleSpoken ?? []), text];
+    return "ended";
+  },
+};
+
+const marblePrepared = {
+  grade: "3",
+  units: ["1", "2"],
+  items: [
+    ...marbleVocabularyByUnit["1"].map((item) => ({ ...item, unit: "1" })),
+    ...marbleVocabularyByUnit["2"].map((item) => ({ ...item, unit: "2" })),
+  ],
+  sentences: [
+    ...marbleSentencesByUnit["1"].map((item) => ({ ...item, unit: "1" })),
+    ...marbleSentencesByUnit["2"].map((item) => ({ ...item, unit: "2" })),
+  ],
+  validation: { ok: true, message: "" },
+  unitSummaries: [],
+};
+
+const marbleFinishedState = {
+  phase: "finished",
+  round: 6,
+  totalRounds: 6,
+  turnOrder: ["p1", "p2"],
+  currentTurnIndex: 1,
+  players: [
+    {
+      id: "p1",
+      name: "민지",
+      tokenId: "fox",
+      cash: 9700,
+      position: 20,
+      propertyIds: [1, 20],
+      correct: 4,
+      wrong: 1,
+      seat: 0,
+    },
+    {
+      id: "p2",
+      name: "지우",
+      tokenId: "panda",
+      cash: 10180,
+      position: 5,
+      propertyIds: [],
+      correct: 2,
+      wrong: 2,
+      seat: 1,
+    },
+  ],
+  owners: { 1: "p1", 20: "p1" },
+  questionDeck: [],
+  questionIndex: 0,
+  lastQuestionId: "",
+  pending: null,
+  lastRoll: null,
+  lastMove: null,
+  resolution: null,
+  attempts: [
+    {
+      id: 1,
+      playerId: "p1",
+      playerName: "민지",
+      questionId: "q-apple-en",
+      questionType: "en-to-ko",
+      prompt: "apple",
+      answerText: "사과",
+      word: "apple",
+      meaning: "사과",
+      selectedText: "바나나",
+      readingMode: "",
+      targetText: "",
+      correct: false,
+    },
+    {
+      id: 2,
+      playerId: "p2",
+      playerName: "지우",
+      questionId: "q-apple-read",
+      questionType: "reading",
+      prompt: "I like apples.",
+      answerText: "I like apples.",
+      targetText: "I like apples.",
+      word: "",
+      meaning: "",
+      readingMode: "sentence",
+      selectedText: "",
+      correct: false,
+    },
+    {
+      id: 3,
+      playerId: "p1",
+      playerName: "민지",
+      questionId: "q-book-ko",
+      questionType: "ko-to-en",
+      prompt: "책",
+      answerText: "book",
+      word: "book",
+      meaning: "책",
+      selectedText: "book",
+      readingMode: "",
+      targetText: "",
+      correct: true,
+    },
+  ],
 };
 
 const leaderboardContext = {
@@ -536,6 +697,61 @@ function BingoJoinSmoke() {
   );
 }
 
+function MarbleReadingRetrySmoke() {
+  const [pending, setPending] = useState({
+    kind: "property",
+    spaceIndex: 1,
+    ownerId: null,
+    readingRetries: 0,
+    question: {
+      id: "m-read-retry",
+      type: "reading",
+      mode: "sentence",
+      promptLabel: "문장을 소리 내어 읽어 보세요",
+      prompt: "I like apples.",
+      targetText: "I like apples.",
+      word: "",
+      meaning: "",
+      unit: "1",
+    },
+  });
+
+  function handleReadingJudge(correct) {
+    if (!correct && pending.readingRetries < 1) {
+      window.__marbleRetryReturned = "retry";
+      setPending((current) => ({
+        ...current,
+        readingRetries: current.readingRetries + 1,
+      }));
+      return "retry";
+    }
+
+    window.__marbleJudged = correct;
+    return "resolved";
+  }
+
+  return (
+    <MarbleQuestionDialog
+      phase="question"
+      pending={pending}
+      resolution={null}
+      currentPlayer={{ id: "p1", name: "민지", tokenId: "fox", cash: 10000 }}
+      players={[
+        { id: "p1", name: "민지", tokenId: "fox", cash: 10000 },
+        { id: "p2", name: "지우", tokenId: "panda", cash: 10000 },
+      ]}
+      speech={marbleSpeech}
+      startRewardNote={false}
+      isFinalTurn={false}
+      onChoiceAnswer={() => {}}
+      onReadingJudge={handleReadingJudge}
+      onBuy={() => {}}
+      onSkip={() => {}}
+      onNextTurn={() => {}}
+    />
+  );
+}
+
 function renderActivity(activity) {
   switch (activity) {
     case "error-boundary":
@@ -650,6 +866,123 @@ function renderActivity(activity) {
           {...commonProps}
           items={duplicateMeaningItems.slice(0, 5)}
           selectedUnits={["1"]}
+          onChooseUnits={() => {}}
+        />
+      );
+    case "marble":
+      window.__marbleSpoken = [];
+      marbleRngState = 20261217;
+      return (
+        <WordMarbleGame
+          initialGrade="3"
+          initialUnit="1"
+          remoteConfigured
+          speech={marbleSpeech}
+          celebration={celebration}
+          onBack={() => {}}
+          dataSource={marbleDataSource}
+          rng={marbleRng}
+        />
+      );
+    case "marble-reading":
+      window.__marbleSpoken = [];
+      window.__marbleJudged = null;
+      return (
+        <MarbleQuestionDialog
+          phase="question"
+          pending={{
+            kind: "property",
+            spaceIndex: 1,
+            ownerId: null,
+            question: {
+              id: "m-read-sentence",
+              type: "reading",
+              mode: "sentence",
+              promptLabel: "문장을 소리 내어 읽어 보세요",
+              prompt: "I like apples.",
+              targetText: "I like apples.",
+              word: "",
+              meaning: "",
+              unit: "1",
+            },
+          }}
+          resolution={null}
+          currentPlayer={{ id: "p1", name: "민지", tokenId: "fox", cash: 10000 }}
+          players={[
+            { id: "p1", name: "민지", tokenId: "fox", cash: 10000 },
+            { id: "p2", name: "지우", tokenId: "panda", cash: 10000 },
+          ]}
+          speech={{
+            ...marbleSpeech,
+            async speakAsync(text) {
+              window.__marbleSpoken = [...(window.__marbleSpoken ?? []), text];
+              throw new Error("tts-unavailable");
+            },
+          }}
+          startRewardNote={false}
+          isFinalTurn={false}
+          onChoiceAnswer={() => {}}
+          onReadingJudge={(correct) => {
+            window.__marbleJudged = correct;
+          }}
+          onBuy={() => {}}
+          onSkip={() => {}}
+          onNextTurn={() => {}}
+        />
+      );
+    case "marble-reading-retry":
+      window.__marbleSpoken = [];
+      window.__marbleJudged = null;
+      window.__marbleRetryReturned = null;
+      return <MarbleReadingRetrySmoke />;
+    case "marble-reading-purchase":
+      window.__marbleSpoken = [];
+      return (
+        <MarbleQuestionDialog
+          phase="purchase"
+          pending={{
+            kind: "property",
+            spaceIndex: 1,
+            ownerId: null,
+            answerCorrect: true,
+            question: {
+              id: "m-read-sentence",
+              type: "reading",
+              mode: "sentence",
+              promptLabel: "문장을 소리 내어 읽어 보세요",
+              prompt: "I like apples.",
+              targetText: "I like apples.",
+              word: "",
+              meaning: "",
+              unit: "1",
+            },
+          }}
+          resolution={null}
+          currentPlayer={{ id: "p1", name: "민지", tokenId: "fox", cash: 10000 }}
+          players={[
+            { id: "p1", name: "민지", tokenId: "fox", cash: 10000 },
+            { id: "p2", name: "지우", tokenId: "panda", cash: 10000 },
+          ]}
+          speech={marbleSpeech}
+          startRewardNote={false}
+          isFinalTurn={false}
+          onChoiceAnswer={() => {}}
+          onReadingJudge={() => {}}
+          onBuy={() => {}}
+          onSkip={() => {}}
+          onNextTurn={() => {}}
+        />
+      );
+    case "marble-result":
+      window.__marbleSpoken = [];
+      return (
+        <MarbleResult
+          gameState={marbleFinishedState}
+          results={getMarbleResults(marbleFinishedState)}
+          prepared={marblePrepared}
+          speech={marbleSpeech}
+          onPlayAgain={() => {}}
+          onChangeSettings={() => {}}
           onChooseUnits={() => {}}
         />
       );

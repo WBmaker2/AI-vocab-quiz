@@ -95,6 +95,429 @@ async function run() {
 
     const cases = [
       {
+        name: "marble",
+        activity: "marble",
+        action: async (page) => {
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page
+            .getByRole("heading", { name: "어떤 단원으로 게임을 할까요?" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const unitOne = page.getByRole("checkbox", { name: /1단원/ });
+          await unitOne.waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          if (!(await unitOne.isChecked())) {
+            throw new Error("Expected the initial unit to be preselected.");
+          }
+
+          await page.getByRole("checkbox", { name: /2단원/ }).check();
+          await page
+            .getByRole("button", { name: "2개 단원으로 게임 준비하기" })
+            .click();
+          await page
+            .getByRole("heading", { name: "누가 함께할까요?" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+
+          await page.getByLabel("학생 1 이름").fill("민지");
+          await page.getByLabel("학생 2 이름").fill("지우");
+          const playerCards = page.locator(".marble-player-setup-card");
+          await playerCards
+            .nth(0)
+            .getByRole("button", { name: "여우 말, 고르기" })
+            .click();
+          await playerCards
+            .nth(1)
+            .getByRole("button", { name: "판다 말, 고르기" })
+            .click();
+
+          const startButton = page.getByRole("button", { name: "게임 시작" });
+
+          if (await startButton.isDisabled()) {
+            throw new Error("Game start should be enabled after every player picks a token.");
+          }
+
+          await startButton.click();
+          await page
+            .getByRole("group", { name: "영단어 마블 게임판" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+
+          const spaceCount = await page.locator(".marble-space").count();
+
+          if (spaceCount !== 24) {
+            throw new Error(`Expected 24 board spaces, found ${spaceCount}.`);
+          }
+
+          const waitForEnabledDie = () =>
+            page.waitForFunction(
+              () => {
+                const button = document.querySelector(".marble-die-button");
+                return Boolean(button && !button.disabled);
+              },
+              null,
+              { timeout: REQUIRED_UI_TIMEOUT_MS },
+            );
+          const waitForDialogPhase = (expectedPhases) =>
+            page.waitForFunction(
+              (phases) => {
+                const dialog = document.querySelector(".marble-dialog");
+                return Boolean(
+                  dialog &&
+                    dialog.getAttribute("data-phase") &&
+                    phases.includes(dialog.getAttribute("data-phase")),
+                );
+              },
+              expectedPhases,
+              { timeout: REQUIRED_UI_TIMEOUT_MS },
+            );
+
+          await waitForEnabledDie();
+          await page.getByRole("button", { name: "나가기", exact: true }).click();
+          await page
+            .getByRole("heading", { name: "게임을 나갈까요?" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page.getByRole("button", { name: "계속하기" }).click();
+          await page
+            .getByRole("heading", { name: "게임을 나갈까요?" })
+            .waitFor({ state: "hidden", timeout: REQUIRED_UI_TIMEOUT_MS });
+
+          let sawChoice = false;
+          let sawReading = false;
+          let sawPurchase = false;
+
+          for (
+            let turn = 0;
+            turn < 14 && (!sawReading || !sawPurchase);
+            turn += 1
+          ) {
+            await waitForEnabledDie();
+            await page.locator(".marble-die-button").click();
+            await page
+              .locator(".marble-dialog")
+              .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+            await waitForDialogPhase(["question", "feedback", "purchase"]);
+
+            const dialog = page.locator(".marble-dialog");
+            const phase = await dialog.getAttribute("data-phase");
+
+            if (phase === "question") {
+              const questionType = await dialog
+                .locator("[data-question-type]")
+                .first()
+                .getAttribute("data-question-type");
+
+              if (questionType === "reading") {
+                if ((await page.getByRole("button", { name: /마이크/ }).count()) > 0) {
+                  throw new Error("Reading questions must not use microphone or speech recognition controls.");
+                }
+
+                const promptText = (
+                  await dialog.locator(".marble-prompt-text").innerText()
+                ).trim();
+
+                if (!sawReading) {
+                  const spokenBeforeConfirm = await page.evaluate(
+                    () => (window.__marbleSpoken ?? []).length,
+                  );
+
+                  if (spokenBeforeConfirm !== 0) {
+                    throw new Error("TTS should not play before the reading confirmation button is clicked.");
+                  }
+
+                  await page.getByRole("button", { name: "정답 확인" }).click();
+                  await page
+                    .getByRole("button", { name: "정답", exact: true })
+                    .waitFor({
+                      state: "visible",
+                      timeout: REQUIRED_UI_TIMEOUT_MS,
+                    });
+                  await page.waitForFunction(
+                    () => {
+                      const buttons = [
+                        ...document.querySelectorAll(".marble-judge-actions button"),
+                      ];
+                      return (
+                        buttons.length === 2 &&
+                        buttons.every((button) => !button.disabled)
+                      );
+                    },
+                    null,
+                    { timeout: REQUIRED_UI_TIMEOUT_MS },
+                  );
+                  const spokenTexts = await page.evaluate(
+                    () => window.__marbleSpoken ?? [],
+                  );
+
+                  if (!spokenTexts.includes(promptText)) {
+                    throw new Error(
+                      `Expected TTS to read "${promptText}", got ${JSON.stringify(spokenTexts)}.`,
+                    );
+                  }
+
+                  if (
+                    (await page.getByRole("button", { name: /다시 듣기/ }).count()) !== 1
+                  ) {
+                    throw new Error("Expected a replay button on the reading judge panel.");
+                  }
+
+                  sawReading = true;
+                }
+
+                await page.getByRole("button", { name: "정답", exact: true }).click();
+              } else {
+                sawChoice = true;
+                const optionCount = await dialog.locator(".marble-choice-button").count();
+
+                if (optionCount !== 4) {
+                  throw new Error(`Expected 4 choice options, found ${optionCount}.`);
+                }
+
+                await dialog.locator(".marble-choice-button").first().click();
+              }
+
+              await waitForDialogPhase(["feedback", "purchase"]);
+            }
+
+            const currentPhase = await dialog.getAttribute("data-phase");
+
+            if (currentPhase === "purchase") {
+              if (!sawPurchase) {
+                await page
+                  .getByRole("button", { name: /이 땅 구매하기/ })
+                  .click();
+                sawPurchase = true;
+              } else {
+                await page.getByRole("button", { name: "건너뛰기" }).click();
+              }
+
+              await waitForDialogPhase(["feedback"]);
+            }
+
+            await page
+              .getByRole("button", { name: /다음 차례|결과 보기/ })
+              .click();
+            await page
+              .locator(".marble-dialog")
+              .waitFor({ state: "hidden", timeout: REQUIRED_UI_TIMEOUT_MS });
+          }
+
+          if (!sawChoice) {
+            throw new Error("Expected at least one 4-choice question during the marble smoke run.");
+          }
+
+          if (!sawReading) {
+            throw new Error("Expected a reading question during the marble smoke run.");
+          }
+
+          if (!sawPurchase) {
+            throw new Error("Expected at least one property purchase during the marble smoke run.");
+          }
+
+          await waitForEnabledDie();
+        },
+      },
+      {
+        name: "marble-result",
+        activity: "marble-result",
+        action: async (page) => {
+          await page
+            .getByRole("heading", { name: /영단어 마블 우승!/ })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page
+            .getByText("민지 학생이 총자산 1위를 차지했어요!", { exact: false })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page
+            .getByRole("heading", { name: "최종 순위" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page
+            .getByText("$11,500", { exact: true })
+            .first()
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page
+            .getByRole("heading", { name: /이번 게임 복습/ })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+
+          const replayButtons = page.getByRole("button", { name: /다시 듣기/ });
+
+          if ((await replayButtons.count()) !== 2) {
+            throw new Error(
+              `Expected 2 missed-question replay buttons, found ${await replayButtons.count()}.`,
+            );
+          }
+
+          await replayButtons.first().click();
+          await page.waitForFunction(
+            () => (window.__marbleSpoken ?? []).length === 1,
+            null,
+            { timeout: REQUIRED_UI_TIMEOUT_MS },
+          );
+          const spoken = await page.evaluate(() => window.__marbleSpoken);
+
+          if (spoken[0] !== "apple") {
+            throw new Error(`Expected missed word replay to speak "apple", got "${spoken[0]}".`);
+          }
+
+          await page
+            .getByRole("button", { name: "같은 단원으로 다시 하기" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+        },
+      },
+      {
+        name: "marble-reading-fallback",
+        activity: "marble-reading",
+        action: async (page) => {
+          await page
+            .getByRole("heading", { name: "문장을 소리 내어 읽어 보세요" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page.getByText("I like apples.", { exact: true }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          if ((await page.getByRole("button", { name: /마이크/ }).count()) > 0) {
+            throw new Error("Reading question fallback must not ask for a microphone.");
+          }
+
+          await page.getByRole("button", { name: "정답 확인" }).click();
+          await page
+            .getByText("소리를 재생하지 못했어요", { exact: false })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page.waitForFunction(
+            () => {
+              const buttons = [
+                ...document.querySelectorAll(".marble-judge-actions button"),
+              ];
+              return (
+                buttons.length === 2 &&
+                buttons.every((button) => !button.disabled)
+              );
+            },
+            null,
+            { timeout: REQUIRED_UI_TIMEOUT_MS },
+          );
+          const spoken = await page.evaluate(() => window.__marbleSpoken ?? []);
+
+          if (!spoken.includes("I like apples.")) {
+            throw new Error(
+              `Expected a TTS attempt for the reading text, got ${JSON.stringify(spoken)}.`,
+            );
+          }
+
+          await page.getByRole("button", { name: "오답", exact: true }).click();
+          await page.waitForFunction(
+            () => window.__marbleJudged === false,
+            null,
+            { timeout: REQUIRED_UI_TIMEOUT_MS },
+          );
+        },
+      },
+      {
+        name: "marble-reading-retry",
+        activity: "marble-reading-retry",
+        action: async (page) => {
+          const dialog = page.locator(".marble-dialog");
+          const waitForEnabledJudges = () =>
+            page.waitForFunction(
+              () => {
+                const buttons = [
+                  ...document.querySelectorAll(".marble-judge-actions button"),
+                ];
+                return (
+                  buttons.length === 2 &&
+                  buttons.every((button) => !button.disabled)
+                );
+              },
+              null,
+              { timeout: REQUIRED_UI_TIMEOUT_MS },
+            );
+
+          await page
+            .getByRole("heading", { name: "문장을 소리 내어 읽어 보세요" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page.getByText("I like apples.", { exact: true }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          await page.getByRole("button", { name: "정답 확인" }).click();
+          await waitForEnabledJudges();
+          await page.getByRole("button", { name: "오답", exact: true }).click();
+
+          await dialog.locator(".marble-retry-banner").waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page
+            .getByText("한 번 더 도전!", { exact: true })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page.getByText("I like apples.", { exact: true }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          const retryState = await page.evaluate(() => ({
+            judged: window.__marbleJudged,
+            retries: document
+              .querySelector(".marble-dialog-body[data-question-type=\"reading\"]")
+              ?.getAttribute("data-reading-retries"),
+            spoken: (window.__marbleSpoken ?? []).length,
+          }));
+
+          if (
+            retryState.judged !== null ||
+            retryState.retries !== "1" ||
+            retryState.spoken !== 1
+          ) {
+            throw new Error(
+              `Expected a pending retry after the first 오답, got ${JSON.stringify(retryState)}.`,
+            );
+          }
+
+          await page.getByRole("button", { name: "정답 확인" }).click();
+          await waitForEnabledJudges();
+          await dialog
+            .locator(".marble-retry-chip")
+            .filter({ hasText: "마지막 도전" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const spokenAfterRetry = await page.evaluate(
+            () => (window.__marbleSpoken ?? []).length,
+          );
+
+          if (spokenAfterRetry !== 2) {
+            throw new Error(
+              `Expected TTS to play again on the retry, got ${spokenAfterRetry} calls.`,
+            );
+          }
+
+          await page.getByRole("button", { name: "정답", exact: true }).click();
+          await page.waitForFunction(
+            () => window.__marbleJudged === true,
+            null,
+            { timeout: REQUIRED_UI_TIMEOUT_MS },
+          );
+        },
+      },
+      {
+        name: "marble-reading-purchase",
+        activity: "marble-reading-purchase",
+        action: async (page) => {
+          await page
+            .getByRole("heading", { name: "정답! 이 땅을 살까요?" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const recap = await page.locator(".marble-answer-recap").innerText();
+
+          if (!recap.includes("I like apples.") || recap.includes("=")) {
+            throw new Error(
+              `Expected the reading sentence recap before buying, got "${recap.replace(/\s+/g, " ")}".`,
+            );
+          }
+
+          await page
+            .getByRole("button", { name: /이 땅 구매하기/ })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+        },
+      },
+      {
         name: "fishing",
         activity: "fishing",
         action: async (page) => {

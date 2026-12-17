@@ -92,6 +92,13 @@ const compactLayouts = [
     "불린 단어를 확인하며 빙고판을 완성하세요.",
     "빙고 보드 화면",
   ],
+  [
+    "marble",
+    "Word Marble",
+    "영단어 마블",
+    "주사위를 굴려 단어 땅을 사고, 영어 문제로 복습해요.",
+    "영단어 마블 화면",
+  ],
 ];
 
 for (const [view, eyebrow, title, subtitle, focusLabel] of compactLayouts) {

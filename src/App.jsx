@@ -49,6 +49,10 @@ const WordFishingGame = lazyNamed(
   () => import("./components/WordFishingGame.jsx"),
   "WordFishingGame",
 );
+const WordMarbleGame = lazyNamed(
+  () => import("./components/WordMarbleGame.jsx"),
+  "WordMarbleGame",
+);
 const WordSpellingGame = lazyNamed(
   () => import("./components/WordSpellingGame.jsx"),
   "WordSpellingGame",
@@ -88,6 +92,7 @@ const APP_VIEWS = {
   BINGO_HOST: "bingo-host",
   BINGO_JOIN: "bingo-join",
   BINGO_BOARD: "bingo-board",
+  MARBLE: "marble",
 };
 
 function formatBingoCallSource(entry) {
@@ -397,6 +402,7 @@ function App() {
             onOpenSpelling={() => navigateTo(APP_VIEWS.SPELLING)}
             onOpenTyping={() => navigateTo(APP_VIEWS.TYPING)}
             onOpenBingo={() => navigateTo(APP_VIEWS.BINGO_JOIN)}
+            onOpenMarble={() => navigateTo(APP_VIEWS.MARBLE)}
           />
         ) : null}
 
@@ -495,6 +501,17 @@ function App() {
             celebration={celebrationAudio}
             onBack={() => navigateTo(APP_VIEWS.HOME)}
             onChooseUnits={() => navigateTo(APP_VIEWS.HOME, { openMatchingPanel: true })}
+          />
+        ) : null}
+
+        {view === APP_VIEWS.MARBLE ? (
+          <WordMarbleGame
+            initialGrade={library.student.selection?.grade}
+            initialUnit={library.student.selection?.unit}
+            remoteConfigured={library.remoteConfigured}
+            speech={speechSynthesis}
+            celebration={celebrationAudio}
+            onBack={() => navigateTo(APP_VIEWS.HOME)}
           />
         ) : null}
 
