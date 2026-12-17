@@ -503,6 +503,40 @@ async function run() {
         },
       },
       {
+        name: "sentence-pronounce-empty",
+        activity: "sentence-pronounce-empty",
+        action: async (page) => {
+          await page.getByRole("button", { name: "소리 켜고 시작하기" }).click();
+          await page.locator(".sentence-bank-zone").waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          const bank = page.locator(".sentence-bank-zone");
+          for (const name of ["I", "like", "apples", "마침표 (.)"]) {
+            await bank.getByRole("button", { name, exact: true }).click();
+          }
+          await page.getByRole("button", { name: "확인" }).click();
+          await page.getByText("정답이에요!", { exact: false }).first().waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          await page.getByRole("button", { name: "발음 도전하기" }).click();
+          await page.getByRole("button", { name: "마이크로 말하기" }).click();
+
+          // start 이벤트가 비동기로 와도 곧바로 무음 오류로 처리하지 않아야 한다.
+          await page.getByText("음성이 인식되지 않았어요", { exact: false }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.getByRole("button", { name: "다시 시도하기" }).waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+        },
+      },
+      {
         name: "sentence-launch",
         activity: "sentence-launch",
         action: async (page) => {

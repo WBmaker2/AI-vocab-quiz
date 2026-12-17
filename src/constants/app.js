@@ -40,6 +40,14 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.24.1",
+    date: "2026-12-17",
+    summary: [
+      "문장 순서 맞추기의 발음 도전에서 마이크를 누르자마자 음성이 인식되지 않았다는 안내가 뜨고 실제로 말해도 점수가 계산되지 않던 문제를 고쳤습니다.",
+      "브라우저가 마이크 녹음을 실제로 시작한 뒤에만 인식 결과를 기다리도록 바꿨고, 아무 말도 없이 끝난 경우에만 무음 안내를 보여줍니다.",
+    ],
+  },
+  {
     version: "v1.24.0",
     date: "2026-12-17",
     summary: [

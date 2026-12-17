@@ -200,14 +200,32 @@ if (typeof window !== "undefined" && !window.SpeechRecognition) {
 
 class ResultSpeechRecognition extends FakeSpeechRecognition {
   start() {
-    this.onstart?.();
+    // 실제 브라우저처럼 start 이벤트와 결과 이벤트를 비동기로 보낸다.
     window.setTimeout(() => {
-      const alternative = { transcript: "I like apples.", confidence: 0.96 };
-      const result = [alternative];
-      result.isFinal = true;
-      this.onresult?.({ results: [result] });
-      this.onend?.();
-    }, 40);
+      this.onstart?.();
+      window.setTimeout(() => {
+        const alternative = { transcript: "I like apples.", confidence: 0.96 };
+        const result = [alternative];
+        result.isFinal = true;
+        this.onresult?.({ results: [result] });
+        this.onend?.();
+      }, 40);
+    }, 10);
+  }
+
+  stop() {
+    this.onend?.();
+  }
+}
+
+class NoSpeechRecognition extends FakeSpeechRecognition {
+  start() {
+    window.setTimeout(() => {
+      this.onstart?.();
+      window.setTimeout(() => {
+        this.onend?.();
+      }, 30);
+    }, 10);
   }
 
   stop() {
@@ -529,6 +547,19 @@ function renderActivity(activity) {
     case "sentence-pronounce":
       window.SpeechRecognition = ResultSpeechRecognition;
       window.webkitSpeechRecognition = ResultSpeechRecognition;
+      return (
+        <SentenceOrderQuiz
+          items={sentenceQuizItems}
+          selectedUnits={["3"]}
+          speech={speech}
+          celebration={celebration}
+          studentGrade="3"
+          onBack={() => {}}
+        />
+      );
+    case "sentence-pronounce-empty":
+      window.SpeechRecognition = NoSpeechRecognition;
+      window.webkitSpeechRecognition = NoSpeechRecognition;
       return (
         <SentenceOrderQuiz
           items={sentenceQuizItems}

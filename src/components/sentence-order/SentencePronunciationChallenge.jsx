@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSpeechRecognition } from "../../hooks/useSpeechRecognition.js";
 import {
   evaluateSentencePronunciation,
@@ -49,9 +49,17 @@ export function SentencePronunciationChallenge({
   const [status, setStatus] = useState("idle");
   const [result, setResult] = useState(null);
   const [challengeError, setChallengeError] = useState("");
+  const attemptStartedRef = useRef(false);
+
+  useEffect(() => {
+    if (status === "listening" && recognition.listening) {
+      attemptStartedRef.current = true;
+    }
+  }, [recognition.listening, status]);
 
   useEffect(() => {
     if (status === "listening" && recognition.error) {
+      attemptStartedRef.current = false;
       setChallengeError(recognition.error);
       setStatus("error");
     }
@@ -62,9 +70,13 @@ export function SentencePronunciationChallenge({
       return;
     }
 
-    if (recognition.error) {
+    // start 이벤트가 오기 전에는 아직 인식이 시작되지 않은 상태이므로
+    // 무음(no-speech)으로 판단하지 않고 기다린다.
+    if (recognition.error || !attemptStartedRef.current) {
       return;
     }
+
+    attemptStartedRef.current = false;
 
     if (recognition.candidates.length === 0) {
       setChallengeError("no-speech");
@@ -96,6 +108,7 @@ export function SentencePronunciationChallenge({
 
     speech?.cancel?.();
     recognition.reset();
+    attemptStartedRef.current = false;
     setResult(null);
     setChallengeError("");
     setStatus("listening");
@@ -114,6 +127,7 @@ export function SentencePronunciationChallenge({
 
     speech?.cancel?.();
     recognition.reset();
+    attemptStartedRef.current = false;
     setResult(null);
     setChallengeError("");
     setStatus("listening");
@@ -123,6 +137,7 @@ export function SentencePronunciationChallenge({
   function cancelAttempt() {
     recognition.stop();
     recognition.reset();
+    attemptStartedRef.current = false;
     setResult(null);
     setChallengeError("");
     setStatus("idle");
@@ -131,6 +146,7 @@ export function SentencePronunciationChallenge({
   function handleNext() {
     recognition.stop();
     recognition.reset();
+    attemptStartedRef.current = false;
     onNext?.();
   }
 
