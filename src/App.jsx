@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { AppErrorBoundary } from "./components/AppErrorBoundary.jsx";
 import { BrowserSupportNotice } from "./components/BrowserSupportNotice.jsx";
 import { ModeSelector } from "./components/ModeSelector.jsx";
+import { SpeechHelpModal } from "./components/SpeechHelpModal.jsx";
 import { UpdateHistoryModal } from "./components/UpdateHistoryModal.jsx";
 import { APP_UPDATES, APP_VERSION } from "./constants/app.js";
 import { CURRICULUM } from "./constants/curriculum.js";
@@ -109,6 +110,7 @@ function App() {
   const [view, setView] = useState(APP_VIEWS.HOME);
   const [homeMatchingPanelOpen, setHomeMatchingPanelOpen] = useState(false);
   const [updateHistoryOpen, setUpdateHistoryOpen] = useState(false);
+  const [speechHelpOpen, setSpeechHelpOpen] = useState(false);
   const [bingoTeacherMode, setBingoTeacherMode] = useState("manual");
   const [bingoJoinCode, setBingoJoinCode] = useState("");
   const viewContentRef = useRef(null);
@@ -192,6 +194,26 @@ function App() {
       setHomeMatchingPanelOpen(false);
     }
     setView(nextView);
+  }
+
+  function handleStartLearningFromSpeechHelp() {
+    setSpeechHelpOpen(false);
+    window.setTimeout(() => {
+      const studentCard = document.querySelector(".mode-card-student");
+      if (!studentCard) {
+        return;
+      }
+
+      const reduceMotion =
+        window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+      studentCard.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "start",
+      });
+      const focusTarget =
+        studentCard.querySelector("select:not([disabled])") ?? studentCard;
+      focusTarget.focus?.({ preventScroll: true });
+    }, 0);
   }
 
   async function handleOpenTeacherBingoHost() {
@@ -280,6 +302,14 @@ function App() {
                   onClick={() => setUpdateHistoryOpen(true)}
                 >
                   업데이트 내역
+                </button>
+                <button
+                  type="button"
+                  className="update-info-button speech-help-button"
+                  onClick={() => setSpeechHelpOpen(true)}
+                  aria-haspopup="dialog"
+                >
+                  음성 문제 해결
                 </button>
               </div>
               <h1 className="hero-title">{chromeLayout.title}</h1>
@@ -699,6 +729,14 @@ function App() {
         currentVersion={APP_VERSION}
         updates={APP_UPDATES}
         onClose={() => setUpdateHistoryOpen(false)}
+      />
+
+      <SpeechHelpModal
+        open={speechHelpOpen}
+        speech={speechSynthesis}
+        support={support}
+        onClose={() => setSpeechHelpOpen(false)}
+        onStartLearning={handleStartLearningFromSpeechHelp}
       />
     </div>
   );

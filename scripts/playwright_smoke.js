@@ -173,6 +173,10 @@ async function waitForSmokeReady(page) {
       state: "visible",
       timeout: REQUIRED_UI_TIMEOUT_MS,
     }),
+    page.getByRole("button", { name: "음성 문제 해결" }).waitFor({
+      state: "visible",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    }),
     page.locator(".app-version").waitFor({
       state: "visible",
       timeout: REQUIRED_UI_TIMEOUT_MS,
@@ -365,6 +369,55 @@ async function run() {
       timeout: REQUIRED_UI_TIMEOUT_MS,
     });
     await updateInfoButton.waitFor({
+      state: "visible",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+
+    const speechHelpButton = page.getByRole("button", { name: "음성 문제 해결" });
+    const speechHelpHeading = page.getByRole("heading", {
+      name: "음성 문제 해결 (STT·TTS)",
+      exact: true,
+    });
+    await speechHelpButton.click();
+    await speechHelpHeading.waitFor({
+      state: "visible",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+    const speechHelpDialog = page.getByRole("dialog");
+    await speechHelpDialog
+      .getByRole("heading", { name: "마이크 인식이 안 될 때", exact: true })
+      .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+    await speechHelpDialog
+      .getByRole("heading", {
+        name: "소리가 안 나거나 한국어로 들릴 때",
+        exact: true,
+      })
+      .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+    await assertNoA11yViolations(page, "speech-help-modal");
+
+    await speechHelpDialog
+      .getByRole("button", { name: "학습 다시 시작하기" })
+      .click();
+    await speechHelpHeading.waitFor({
+      state: "hidden",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+    await page.waitForFunction(
+      () => Boolean(document.activeElement?.closest?.(".mode-card-student")),
+      { timeout: REQUIRED_UI_TIMEOUT_MS },
+    );
+
+    await speechHelpButton.click();
+    await speechHelpHeading.waitFor({
+      state: "visible",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+    await page.keyboard.press("Escape");
+    await speechHelpHeading.waitFor({
+      state: "hidden",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+    await speechHelpButton.waitFor({
       state: "visible",
       timeout: REQUIRED_UI_TIMEOUT_MS,
     });

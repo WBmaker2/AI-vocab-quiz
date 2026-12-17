@@ -7,6 +7,7 @@ import { initObservability } from "./lib/observability.js";
 import "./styles/global.css";
 import "./styles/wordSpelling.css";
 import "./styles/sentenceOrder.css";
+import "./styles/speechHelp.css";
 
 void initializeFirebaseAppCheck().catch((error) => {
   if (import.meta.env.DEV) {

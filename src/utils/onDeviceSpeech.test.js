@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildOnDeviceSpeechOptions,
   canOfferOnDeviceRetry,
+  downloadOnDeviceSpeechPack,
   forgetOnDevicePreference,
   hasOnDevicePreference,
   isOnDeviceSpeechSupported,
@@ -118,6 +119,69 @@ test("classifies on-device errors and recovery offers", () => {
   assert.equal(shouldOfferOfflineFallback("speech-recognition-network-error"), true);
   assert.equal(shouldOfferOfflineFallback("speech-recognition-local-unavailable"), true);
   assert.equal(shouldOfferOfflineFallback("no-speech"), false);
+});
+
+test("downloads the on-device pack and reports a detailed result", async () => {
+  const calls = [];
+  const downloadable = {
+    available: async (options) => {
+      calls.push(["available", options]);
+      return "downloadable";
+    },
+    install: async (options) => {
+      calls.push(["install", options]);
+      return true;
+    },
+  };
+  const alreadyAvailable = {
+    available: async () => "available",
+    install: async () => {
+      throw new Error("should not install an available pack");
+    },
+  };
+  const declined = {
+    available: async () => "downloadable",
+    install: async () => false,
+  };
+  const rejecting = {
+    available: async () => "downloadable",
+    install: async () => {
+      throw new Error("NotAllowedError");
+    },
+  };
+  const unavailable = {
+    available: async () => "unavailable",
+    install: async () => true,
+  };
+
+  assert.deepEqual(
+    await downloadOnDeviceSpeechPack(downloadable, "en-US", "command"),
+    { status: "installed" },
+  );
+  assert.deepEqual(calls, [
+    ["available", { langs: ["en-US"], processLocally: true, quality: "command" }],
+    ["install", { langs: ["en-US"], processLocally: true, quality: "command" }],
+  ]);
+  assert.deepEqual(
+    await downloadOnDeviceSpeechPack(alreadyAvailable, "en-US"),
+    { status: "available" },
+  );
+  assert.deepEqual(
+    await downloadOnDeviceSpeechPack(declined, "en-US"),
+    { status: "unavailable" },
+  );
+  assert.deepEqual(
+    await downloadOnDeviceSpeechPack(rejecting, "en-US"),
+    { status: "failed" },
+  );
+  assert.deepEqual(
+    await downloadOnDeviceSpeechPack(unavailable, "en-US"),
+    { status: "unavailable" },
+  );
+  assert.deepEqual(
+    await downloadOnDeviceSpeechPack(null, "en-US"),
+    { status: "unsupported" },
+  );
 });
 
 test("remembers and clears on-device preference per language and quality", () => {

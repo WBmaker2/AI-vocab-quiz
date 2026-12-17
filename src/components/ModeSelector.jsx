@@ -109,6 +109,7 @@ export function ModeSelector({
       <article
         className="mode-card mode-card-student mode-card-priority"
         aria-busy={studentFlowBusy}
+        tabIndex={-1}
       >
         <div className="mode-card-top">
           <p className="mode-label">Student Mode</p>

@@ -13,8 +13,9 @@ export function SpeechVoiceWarning({ speech, pronunciation }) {
       <article className="notice-card" role="note">
         <strong>원어민 발음을 불러오지 못했어요</strong>
         <p>
-          네트워크 상태를 확인한 뒤 다시 듣기 버튼을 눌러주세요. 계속 안 되면
-          Chrome 또는 Edge에서 열어보세요.
+          네트워크 상태를 확인한 뒤 다시 듣기 버튼을 눌러주세요. 계속 안 되면 홈
+          화면의 `음성 문제 해결` 버튼에서 Chrome·Edge 내려받기와 영어 음성
+          설치 방법을 확인하세요.
         </p>
       </article>
     );
@@ -26,7 +27,8 @@ export function SpeechVoiceWarning({ speech, pronunciation }) {
         <strong>기기 음성 읽기를 지원하지 않아요</strong>
         <p>
           원어민 온라인 음원으로 먼저 들려줍니다. 소리가 안 들리면 다시 듣기
-          버튼을 눌러주세요.
+          버튼을 누르거나, 홈 화면의 `음성 문제 해결` 버튼에서 Chrome·Edge
+          내려받기 안내를 확인하세요.
         </p>
       </article>
     );
@@ -72,8 +74,8 @@ export function SpeechVoiceWarning({ speech, pronunciation }) {
     <article className="notice-card" role="note">
       <strong>영어 음성이 없어서 한국어 음성으로 들릴 수 있어요</strong>
       <p>
-        잘 안 들리면 Chrome·Edge 사용, 기기 설정에서 영어 음성 설치 후 아래 다시
-        듣기 버튼을 눌러주세요.
+        잘 안 들리면 홈 화면의 `음성 문제 해결` 버튼에서 기기별 영어 음성 설치
+        방법을 확인하세요. 설치 후 아래 다시 듣기 버튼을 눌러주세요.
       </p>
     </article>
   );

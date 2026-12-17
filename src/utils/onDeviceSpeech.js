@@ -21,9 +21,13 @@ export function buildOnDeviceSpeechOptions(lang, quality) {
   };
 }
 
-export async function prepareOnDeviceSpeech(Recognition, lang, quality) {
+export async function downloadOnDeviceSpeechPack(
+  Recognition,
+  lang,
+  quality = DEFAULT_ON_DEVICE_QUALITY,
+) {
   if (!isOnDeviceSpeechSupported(Recognition)) {
-    return false;
+    return { status: "unsupported" };
   }
 
   const options = buildOnDeviceSpeechOptions(lang, quality);
@@ -31,19 +35,24 @@ export async function prepareOnDeviceSpeech(Recognition, lang, quality) {
   try {
     const availability = await Recognition.available(options);
 
-    if (availability === "unavailable") {
-      return false;
+    if (availability === "available") {
+      return { status: "available" };
     }
 
-    if (availability === "available") {
-      return true;
+    if (availability !== "downloadable" && availability !== "downloading") {
+      return { status: "unavailable" };
     }
 
     const installed = await Recognition.install(options);
-    return installed === true;
+    return { status: installed === true ? "installed" : "unavailable" };
   } catch {
-    return false;
+    return { status: "failed" };
   }
+}
+
+export async function prepareOnDeviceSpeech(Recognition, lang, quality) {
+  const result = await downloadOnDeviceSpeechPack(Recognition, lang, quality);
+  return result.status === "available" || result.status === "installed";
 }
 
 export function isOnDeviceUnavailableError(rawError) {

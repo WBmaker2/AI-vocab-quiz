@@ -40,6 +40,16 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.25.0",
+    date: "2026-12-17",
+    summary: [
+      "첫 화면에 `음성 문제 해결` 버튼을 추가했습니다. 말하기(음성 인식)나 듣기(소리 읽기)가 안 될 때 버튼을 눌러 필요한 파일을 내려받고 다시 학습을 시작할 수 있습니다.",
+      "팝업에서 현재 기기의 TTS·STT 상태를 확인하고, Chrome·Edge용 영어 음성 인식 팩을 바로 내려받을 수 있습니다. 기기 내 인식 팩을 쓸 수 없을 때는 실험용 오프라인 인식 모델도 미리 받을 수 있습니다.",
+      "영어 발음 소리 테스트 버튼으로 소리를 바로 확인하고, Windows·Mac 등 현재 기기에 맞는 영어 음성 설치 방법을 안내합니다. Chrome·Edge 내려받기 링크와 `학습 다시 시작하기` 버튼도 함께 넣었습니다.",
+      "말하기·듣기 화면의 오류 안내에서도 첫 화면의 `음성 문제 해결` 버튼을 확인하도록 연결했습니다.",
+    ],
+  },
+  {
     version: "v1.24.1",
     date: "2026-12-17",
     summary: [
