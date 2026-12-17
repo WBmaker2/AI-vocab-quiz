@@ -33,3 +33,9 @@
 - `npm run build`: 통과
 - `npm run test:smoke`: 통과
 - `npm audit --omit=dev`: 취약점 0개
+
+## 배포
+
+- 커밋 `199cd19`를 `main`에 푸시하고 Firebase Hosting(`talking-vocab-quiz`)에 배포했습니다.
+- 라이브 주소: <https://talking-vocab-quiz.web.app/>
+- 라이브 확인: 캐시를 비운 브라우저에서 홈 버전 `v1.24.1`, `업데이트 내역` 버튼, `문장 순서 맞추기` 버튼 표시 확인
