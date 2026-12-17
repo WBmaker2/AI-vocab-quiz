@@ -122,6 +122,8 @@ export function MarbleBoard({
             `marble-space-${space.type}`,
             corner ? "is-corner" : "",
             ownerId ? "is-owned" : "",
+            tokensHere.length > 0 ? "has-tokens" : "",
+            tokensHere.length > 2 ? "has-many-tokens" : "",
             hasCurrentToken ? "has-current-token" : "",
           ]
             .filter(Boolean)
@@ -151,7 +153,14 @@ export function MarbleBoard({
               <span className="marble-space-name" aria-hidden="true">
                 {space.name}
               </span>
-              <span className="marble-space-sub" aria-hidden="true">
+              <span
+                className={
+                  space.type === "property" && ownerPlayer
+                    ? "marble-space-sub marble-space-owner-name"
+                    : "marble-space-sub"
+                }
+                aria-hidden="true"
+              >
                 {space.type === "property" && ownerPlayer
                   ? ownerPlayer.name
                   : getSpaceSubLabel(space)}

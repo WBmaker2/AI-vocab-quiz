@@ -1,7 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { objectParticle } from "../../utils/koreanParticle.js";
 import { formatMarbleMoney, getMarbleSpace } from "../../utils/marbleBoard.js";
-import { playMarbleSpeech } from "../../utils/marbleSpeech.js";
+import {
+  getMarbleChoiceAutoSpeech,
+  getMarbleEnglishExpression,
+  getMarbleQuestionAutoSpeech,
+  playMarbleSpeech,
+} from "../../utils/marbleSpeech.js";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 const DIALOG_TITLE_ID = "marble-dialog-title";
@@ -53,6 +58,10 @@ export function MarbleQuestionDialog({
   const judgePanelRef = useRef(null);
   const speechRef = useRef(speech);
   speechRef.current = speech;
+  const activeSpeechRef = useRef(null);
+  const speechRunRef = useRef(0);
+  const lastChoiceSpokenRef = useRef("");
+  const autoSpokenKeysRef = useRef(new Set());
   const [readingStage, setReadingStage] = useState("ready");
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speakError, setSpeakError] = useState("");
@@ -73,9 +82,49 @@ export function MarbleQuestionDialog({
 
   useEffect(() => {
     setReadingStage("ready");
-    setIsSpeaking(false);
     setSpeakError("");
   }, [phase, questionId]);
+
+  const triggerAutoSpeech = useEffectEvent(() => {
+    if (phase === "feedback" && resolution?.question) {
+      const key = `feedback:${questionId}:${resolution.outcome ?? ""}:${resolution.spaceIndex ?? ""}`;
+
+      if (autoSpokenKeysRef.current.has(key)) {
+        return;
+      }
+
+      autoSpokenKeysRef.current.add(key);
+      void autoSpeakFeedback(resolution.question);
+      return;
+    }
+
+    if (phase === "question" && question?.type === "en-to-ko") {
+      const key = `question:${questionId}`;
+
+      if (autoSpokenKeysRef.current.has(key)) {
+        return;
+      }
+
+      const text = getMarbleQuestionAutoSpeech(question);
+
+      if (!text) {
+        return;
+      }
+
+      autoSpokenKeysRef.current.add(key);
+      void speakText(text, 0.86);
+    }
+  });
+
+  useEffect(() => {
+    triggerAutoSpeech();
+  }, [
+    phase,
+    questionId,
+    pending?.question?.type,
+    resolution?.outcome,
+    resolution?.spaceIndex,
+  ]);
 
   useEffect(() => {
     const speechHolder = speechRef;
@@ -141,9 +190,21 @@ export function MarbleQuestionDialog({
   }, [phase, readingStage, readingRetryUsed]);
 
   async function speakText(text, rate) {
+    const runId = speechRunRef.current + 1;
+    speechRunRef.current = runId;
     setIsSpeaking(true);
     setSpeakError("");
-    const spoken = await playMarbleSpeech(speech, text, { rate });
+    const run = playMarbleSpeech(speech, text, { rate });
+    activeSpeechRef.current = run;
+    const spoken = await run;
+
+    if (speechRunRef.current !== runId) {
+      return spoken;
+    }
+
+    if (activeSpeechRef.current === run) {
+      activeSpeechRef.current = null;
+    }
 
     if (!spoken) {
       setSpeakError(
@@ -153,6 +214,46 @@ export function MarbleQuestionDialog({
 
     setIsSpeaking(false);
     return spoken;
+  }
+
+  async function autoSpeakFeedback(feedbackQuestion) {
+    const text = getMarbleEnglishExpression(feedbackQuestion);
+
+    if (!text) {
+      return;
+    }
+
+    const chosenWord = lastChoiceSpokenRef.current;
+
+    if (chosenWord) {
+      lastChoiceSpokenRef.current = "";
+
+      if (
+        chosenWord.toLocaleLowerCase("en-US") ===
+        text.toLocaleLowerCase("en-US")
+      ) {
+        return;
+      }
+
+      const activeRun = activeSpeechRef.current;
+
+      if (activeRun) {
+        await activeRun.catch(() => false);
+      }
+    }
+
+    await speakText(text, 0.86);
+  }
+
+  function handleChoiceClick(optionIndex) {
+    const autoSpeech = getMarbleChoiceAutoSpeech(question, optionIndex);
+
+    if (autoSpeech) {
+      lastChoiceSpokenRef.current = autoSpeech;
+      void speakText(autoSpeech, 0.86);
+    }
+
+    onChoiceAnswer(optionIndex);
   }
 
   async function handleConfirmReading() {
@@ -179,10 +280,12 @@ export function MarbleQuestionDialog({
       return;
     }
 
-    const text =
-      question.type === "reading"
-        ? question.targetText || question.prompt
-        : question.word || question.prompt;
+    const text = getMarbleEnglishExpression(question);
+
+    if (!text) {
+      return;
+    }
+
     await speakText(text, 0.86);
   }
 
@@ -331,7 +434,7 @@ export function MarbleQuestionDialog({
               type="button"
               className="marble-choice-button"
               data-option-index={optionIndex}
-              onClick={() => onChoiceAnswer(optionIndex)}
+              onClick={() => handleChoiceClick(optionIndex)}
             >
               <span className="marble-choice-letter" aria-hidden="true">
                 {OPTION_LETTERS[optionIndex] ?? optionIndex + 1}

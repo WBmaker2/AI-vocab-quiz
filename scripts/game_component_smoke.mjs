@@ -120,6 +120,12 @@ async function run() {
             .getByRole("heading", { name: "누가 함께할까요?" })
             .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
 
+          for (const roundLabel of ["8라운드", "12라운드", "16라운드", "20라운드"]) {
+            await page
+              .getByRole("button", { name: roundLabel, exact: true })
+              .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          }
+
           await page.getByLabel("학생 1 이름").fill("민지");
           await page.getByLabel("학생 2 이름").fill("지우");
           const playerCards = page.locator(".marble-player-setup-card");
@@ -173,6 +179,25 @@ async function run() {
             );
 
           await waitForEnabledDie();
+          const turnAnnouncementPattern = "^Student (one|two|three|four)'s turn\\.$";
+          const countTurnAnnouncements = () =>
+            page.evaluate(
+              (pattern) =>
+                (window.__marbleSpoken ?? []).filter((text) =>
+                  new RegExp(pattern).test(text),
+                ).length,
+              turnAnnouncementPattern,
+            );
+
+          await page.waitForFunction(
+            (pattern) =>
+              (window.__marbleSpoken ?? []).some((text) =>
+                new RegExp(pattern).test(text),
+              ),
+            turnAnnouncementPattern,
+            { timeout: REQUIRED_UI_TIMEOUT_MS },
+          );
+
           await page.getByRole("button", { name: "나가기", exact: true }).click();
           await page
             .getByRole("heading", { name: "게임을 나갈까요?" })
@@ -185,10 +210,19 @@ async function run() {
           let sawChoice = false;
           let sawReading = false;
           let sawPurchase = false;
+          let sawEnglishPromptAutoSpeech = false;
+          let sawChoiceAutoSpeech = false;
+          let sawFeedbackAutoSpeech = false;
+          let turnAnnouncements = await countTurnAnnouncements();
 
           for (
             let turn = 0;
-            turn < 14 && (!sawReading || !sawPurchase);
+            turn < 14 &&
+            (!sawReading ||
+              !sawPurchase ||
+              !sawEnglishPromptAutoSpeech ||
+              !sawChoiceAutoSpeech ||
+              !sawFeedbackAutoSpeech);
             turn += 1
           ) {
             await waitForEnabledDie();
@@ -221,10 +255,6 @@ async function run() {
                     () => (window.__marbleSpoken ?? []).length,
                   );
 
-                  if (spokenBeforeConfirm !== 0) {
-                    throw new Error("TTS should not play before the reading confirmation button is clicked.");
-                  }
-
                   await page.getByRole("button", { name: "정답 확인" }).click();
                   await page
                     .getByRole("button", { name: "정답", exact: true })
@@ -249,9 +279,12 @@ async function run() {
                     () => window.__marbleSpoken ?? [],
                   );
 
-                  if (!spokenTexts.includes(promptText)) {
+                  if (
+                    !spokenTexts.includes(promptText) ||
+                    spokenTexts.length <= spokenBeforeConfirm
+                  ) {
                     throw new Error(
-                      `Expected TTS to read "${promptText}", got ${JSON.stringify(spokenTexts)}.`,
+                      `Expected TTS to read "${promptText}" after confirmation, got ${JSON.stringify(spokenTexts)}.`,
                     );
                   }
 
@@ -273,7 +306,36 @@ async function run() {
                   throw new Error(`Expected 4 choice options, found ${optionCount}.`);
                 }
 
-                await dialog.locator(".marble-choice-button").first().click();
+                if (questionType === "en-to-ko" && !sawEnglishPromptAutoSpeech) {
+                  const promptText = (
+                    await dialog.locator(".marble-prompt-text").innerText()
+                  ).trim();
+                  await page.waitForFunction(
+                    (text) => (window.__marbleSpoken ?? []).includes(text),
+                    promptText,
+                    { timeout: REQUIRED_UI_TIMEOUT_MS },
+                  );
+                  sawEnglishPromptAutoSpeech = true;
+                }
+
+                if (questionType === "ko-to-en" && !sawChoiceAutoSpeech) {
+                  const chosenText = (
+                    await dialog.locator(".marble-choice-text").first().innerText()
+                  ).trim();
+                  const spokenBeforeChoice = await page.evaluate(
+                    () => (window.__marbleSpoken ?? []).length,
+                  );
+                  await dialog.locator(".marble-choice-button").first().click();
+                  await page.waitForFunction(
+                    ({ text, before }) =>
+                      (window.__marbleSpoken ?? []).slice(before).includes(text),
+                    { text: chosenText, before: spokenBeforeChoice },
+                    { timeout: REQUIRED_UI_TIMEOUT_MS },
+                  );
+                  sawChoiceAutoSpeech = true;
+                } else {
+                  await dialog.locator(".marble-choice-button").first().click();
+                }
               }
 
               await waitForDialogPhase(["feedback", "purchase"]);
@@ -294,12 +356,47 @@ async function run() {
               await waitForDialogPhase(["feedback"]);
             }
 
+            if (!sawFeedbackAutoSpeech) {
+              const expectedSpeech = await page.evaluate(() => {
+                const card = document.querySelector(".marble-review-card");
+                if (!card) {
+                  return "";
+                }
+                const strong = card.querySelector(".marble-review-answer strong");
+                return (
+                  strong
+                    ? strong.textContent
+                    : card.querySelector(".marble-review-answer")?.textContent ?? ""
+                ).trim();
+              });
+
+              if (!expectedSpeech) {
+                throw new Error("Expected a review card in the feedback dialog.");
+              }
+
+              await page.waitForFunction(
+                (text) => (window.__marbleSpoken ?? []).includes(text),
+                expectedSpeech,
+                { timeout: REQUIRED_UI_TIMEOUT_MS },
+              );
+              sawFeedbackAutoSpeech = true;
+            }
+
             await page
               .getByRole("button", { name: /다음 차례|결과 보기/ })
               .click();
             await page
               .locator(".marble-dialog")
               .waitFor({ state: "hidden", timeout: REQUIRED_UI_TIMEOUT_MS });
+            await page.waitForFunction(
+              ({ pattern, before }) =>
+                (window.__marbleSpoken ?? []).filter((text) =>
+                  new RegExp(pattern).test(text),
+                ).length > before,
+              { pattern: turnAnnouncementPattern, before: turnAnnouncements },
+              { timeout: REQUIRED_UI_TIMEOUT_MS },
+            );
+            turnAnnouncements = await countTurnAnnouncements();
           }
 
           if (!sawChoice) {
@@ -312,6 +409,18 @@ async function run() {
 
           if (!sawPurchase) {
             throw new Error("Expected at least one property purchase during the marble smoke run.");
+          }
+
+          if (!sawEnglishPromptAutoSpeech) {
+            throw new Error("Expected the English prompt to be read automatically.");
+          }
+
+          if (!sawChoiceAutoSpeech) {
+            throw new Error("Expected the chosen English answer button to be read automatically.");
+          }
+
+          if (!sawFeedbackAutoSpeech) {
+            throw new Error("Expected the feedback English expression to be read automatically.");
           }
 
           await waitForEnabledDie();

@@ -408,9 +408,9 @@
 }
 
 .marble-segmented button {
-  min-width: 4.2rem;
+  min-width: 3.8rem;
   min-height: 2.7rem;
-  padding: 0.45rem 0.85rem;
+  padding: 0.45rem 0.72rem;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -744,24 +744,44 @@
 
 .marble-space-owner {
   position: absolute;
-  top: 0.22rem;
-  left: 0.22rem;
+  top: 0.2rem;
+  left: 0.2rem;
+  z-index: 2;
   display: grid;
-  width: clamp(1rem, 2.6cqw, 1.45rem);
-  height: clamp(1rem, 2.6cqw, 1.45rem);
+  width: clamp(1.2rem, 3.1cqw, 1.75rem);
+  height: clamp(1.2rem, 3.1cqw, 1.75rem);
   place-items: center;
   border: 2px solid var(--owner-color);
   border-radius: 50%;
   background: #ffffff;
-  font-size: clamp(0.55rem, 1.65cqw, 0.9rem);
+  font-size: clamp(0.64rem, 1.9cqw, 1.05rem);
   line-height: 1;
-  box-shadow: 0 2px 5px rgba(23, 50, 77, 0.18);
+  box-shadow: 0 2px 6px rgba(23, 50, 77, 0.22);
+}
+
+.marble-space-owner-name {
+  z-index: 2;
+  display: inline-block;
+  max-width: 97%;
+  padding: 0.06rem 0.34rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--owner-color) 48%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--owner-color) 18%, #ffffff);
+  color: #0c2530;
+  font-size: clamp(0.6rem, 1.95cqw, 0.94rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 2px 5px rgba(23, 50, 77, 0.1);
 }
 
 .marble-space-tokens {
   position: absolute;
   right: 0.16rem;
   bottom: 0.16rem;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap-reverse;
   justify-content: flex-end;
@@ -772,23 +792,31 @@
 
 .marble-token {
   display: grid;
-  width: clamp(1.05rem, 3.2cqw, 1.7rem);
-  height: clamp(1.05rem, 3.2cqw, 1.7rem);
+  width: clamp(1.3rem, 4.45cqw, 2.3rem);
+  height: clamp(1.3rem, 4.45cqw, 2.3rem);
   place-items: center;
   border: 2px solid var(--token-color);
   border-radius: 50%;
   background: #ffffff;
-  font-size: clamp(0.58rem, 1.95cqw, 1.02rem);
+  font-size: clamp(0.74rem, 2.7cqw, 1.42rem);
   line-height: 1;
-  box-shadow: 0 2px 6px rgba(23, 50, 77, 0.24);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 3px 8px rgba(23, 50, 77, 0.28);
   animation: marble-token-hop 220ms ease-out;
+}
+
+.marble-space.has-many-tokens .marble-token {
+  width: clamp(1.1rem, 3.45cqw, 1.8rem);
+  height: clamp(1.1rem, 3.45cqw, 1.8rem);
+  font-size: clamp(0.62rem, 2.1cqw, 1.1rem);
 }
 
 .marble-token.is-current {
   z-index: 2;
   box-shadow:
-    0 0 0 2px rgba(242, 169, 59, 0.95),
-    0 3px 8px rgba(23, 50, 77, 0.28);
+    0 0 0 3px rgba(242, 169, 59, 0.95),
+    0 4px 10px rgba(23, 50, 77, 0.32);
 }
 
 @keyframes marble-token-hop {
@@ -863,10 +891,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   max-width: 100%;
   margin: 0;
-  font-size: clamp(0.86rem, 2.75cqw, 1.55rem);
+  font-size: clamp(0.98rem, 3.2cqw, 1.8rem);
   line-height: 1.2;
 }
 
@@ -877,13 +905,13 @@
 .marble-center-token {
   display: grid;
   flex: 0 0 auto;
-  width: clamp(1.55rem, 4.2cqw, 2.35rem);
-  height: clamp(1.55rem, 4.2cqw, 2.35rem);
+  width: clamp(1.85rem, 5.2cqw, 2.9rem);
+  height: clamp(1.85rem, 5.2cqw, 2.9rem);
   place-items: center;
   border: 2px solid var(--token-color);
   border-radius: 50%;
   background: #ffffff;
-  font-size: clamp(0.85rem, 2.4cqw, 1.35rem);
+  font-size: clamp(1rem, 3cqw, 1.7rem);
   line-height: 1;
   box-shadow: 0 4px 10px rgba(23, 50, 77, 0.16);
 }
@@ -1031,6 +1059,28 @@
 
   .marble-space-sub {
     font-size: clamp(0.5rem, 1.9cqw, 0.72rem);
+  }
+
+  .marble-space-owner-name {
+    font-size: clamp(0.56rem, 2.2cqw, 0.76rem);
+  }
+
+  .marble-token {
+    width: clamp(1.2rem, 4.5cqw, 1.65rem);
+    height: clamp(1.2rem, 4.5cqw, 1.65rem);
+    font-size: clamp(0.68rem, 2.7cqw, 1rem);
+  }
+
+  .marble-space.has-many-tokens .marble-token {
+    width: clamp(1rem, 3.6cqw, 1.35rem);
+    height: clamp(1rem, 3.6cqw, 1.35rem);
+    font-size: clamp(0.58rem, 2.1cqw, 0.82rem);
+  }
+
+  .marble-space-owner {
+    width: clamp(1.05rem, 3.5cqw, 1.35rem);
+    height: clamp(1.05rem, 3.5cqw, 1.35rem);
+    font-size: clamp(0.58rem, 2.1cqw, 0.82rem);
   }
 
   .marble-center-position {

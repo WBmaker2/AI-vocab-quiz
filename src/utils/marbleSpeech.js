@@ -1,3 +1,40 @@
+const TURN_NUMBER_WORDS = ["one", "two", "three", "four"];
+
+export function getMarbleTurnAnnouncementText(seatIndex) {
+  const numericSeat = Math.max(0, Math.trunc(Number(seatIndex) || 0));
+  const word = TURN_NUMBER_WORDS[numericSeat] ?? String(numericSeat + 1);
+  return `Student ${word}'s turn.`;
+}
+
+export function getMarbleEnglishExpression(question) {
+  if (!question) {
+    return "";
+  }
+
+  if (question.type === "reading") {
+    return String(question.targetText || question.prompt || "").trim();
+  }
+
+  return String(question.word || question.prompt || "").trim();
+}
+
+export function getMarbleQuestionAutoSpeech(question) {
+  if (!question || question.type !== "en-to-ko") {
+    return "";
+  }
+
+  return String(question.prompt || question.word || "").trim();
+}
+
+export function getMarbleChoiceAutoSpeech(question, optionIndex) {
+  if (!question || question.type !== "ko-to-en") {
+    return "";
+  }
+
+  const option = question.options?.[optionIndex];
+  return String(option ?? "").trim();
+}
+
 export async function playMarbleSpeech(speech, text, options = {}) {
   const cleanText = String(text ?? "").trim();
 

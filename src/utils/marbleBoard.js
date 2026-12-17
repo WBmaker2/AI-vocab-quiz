@@ -7,7 +7,7 @@ export const MARBLE_MIN_PLAYERS = 2;
 export const MARBLE_MAX_PLAYERS = 4;
 export const MARBLE_MAX_NAME_LENGTH = 12;
 export const MARBLE_DEFAULT_ROUNDS = 8;
-export const MARBLE_ROUND_OPTIONS = [6, 8, 10];
+export const MARBLE_ROUND_OPTIONS = [8, 12, 16, 20];
 
 export const MARBLE_TOKENS = [
   { id: "fox", label: "여우", icon: "🦊", color: "#d9480f" },

@@ -17,6 +17,10 @@ import {
 } from "../utils/marbleEngine.js";
 import { buildMarbleQuestionDeck } from "../utils/marbleQuestions.js";
 import {
+  getMarbleTurnAnnouncementText,
+  playMarbleSpeech,
+} from "../utils/marbleSpeech.js";
+import {
   assignMarbleToken,
   buildMarblePlayersForGame,
   createDefaultMarblePlayers,
@@ -62,8 +66,10 @@ export function WordMarbleGame({
   const [isTurnAnimating, setIsTurnAnimating] = useState(false);
   const [liveMessage, setLiveMessage] = useState("");
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [turnAnnouncement, setTurnAnnouncement] = useState(null);
   const dieButtonRef = useRef(null);
   const exitCancelButtonRef = useRef(null);
+  const turnAnnouncementIdRef = useRef(0);
   const animationRunRef = useRef(0);
   const timersRef = useRef(new Map());
   const rollLockRef = useRef(false);
@@ -174,6 +180,34 @@ export function WordMarbleGame({
     };
   }, [exitConfirmOpen]);
 
+  function queueTurnAnnouncement(nextState) {
+    if (!nextState) {
+      return;
+    }
+
+    const current = getMarbleCurrentPlayer(nextState);
+    turnAnnouncementIdRef.current += 1;
+    setTurnAnnouncement({
+      id: turnAnnouncementIdRef.current,
+      seat: current.seat,
+    });
+  }
+
+  useEffect(() => {
+    if (!turnAnnouncement) {
+      return undefined;
+    }
+
+    const text = getMarbleTurnAnnouncementText(turnAnnouncement.seat);
+    const timerId = window.setTimeout(() => {
+      void playMarbleSpeech(speechRef.current, text, { rate: 0.92 });
+    }, 60);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [turnAnnouncement]);
+
   async function handlePrepare() {
     const preparedOk = await library.prepareGame();
 
@@ -224,6 +258,7 @@ export function WordMarbleGame({
     setIsTurnAnimating(false);
     finishedCelebratedRef.current = false;
     setStage("play");
+    queueTurnAnnouncement(next);
 
     const orderNames = next.turnOrder
       .map((playerId) => next.players.find((player) => player.id === playerId)?.name)
@@ -257,6 +292,7 @@ export function WordMarbleGame({
     setDiceFace(null);
     setIsRolling(false);
     setIsTurnAnimating(false);
+    setTurnAnnouncement(null);
     setStage("launch");
     setLiveMessage("단원을 다시 골라 주세요.");
   }
@@ -264,6 +300,7 @@ export function WordMarbleGame({
   function handleChangeSettings() {
     cancelAnimations();
     speech?.cancel?.();
+    setTurnAnnouncement(null);
     setGameState(null);
     setDisplayPositions({});
     setDiceFace(null);
@@ -515,11 +552,13 @@ export function WordMarbleGame({
     );
 
     if (next.phase === "finished") {
+      setTurnAnnouncement(null);
       setLiveMessage("게임이 끝났어요! 결과를 확인해 보세요.");
       return;
     }
 
     const current = getMarbleCurrentPlayer(next);
+    queueTurnAnnouncement(next);
     setLiveMessage(
       `${next.round}라운드! ${current.name} 차례예요. 주사위를 굴려 주세요.`,
     );

@@ -40,6 +40,16 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.29.0",
+    date: "2026-12-17",
+    summary: [
+      "영단어 마블에서 영어 단어를 제시하는 문제는 문제가 열리면 영어 단어를 자동으로 읽어 줍니다. 한국어 뜻을 제시하는 문제는 학생이 누른 영어 단어 버튼을 자동으로 읽어 주고, 오답이면 이어서 정답 영어 단어도 읽어 줍니다.",
+      "정답·오답 결과 화면에서도 `발음 듣기` 버튼을 누르지 않아도 영어 표현을 자동으로 읽어 줍니다. `발음 듣기`·`다시 듣기` 버튼으로 다시 들을 수 있습니다.",
+      "게임판의 말 캐릭터와 소유한 학생 이름을 더 크고 잘 보이게 바꿨습니다. 차례가 바뀔 때마다 영어 TTS로 `Student one's turn`, `Student two's turn`처럼 누구 차례인지 알려 줍니다.",
+      "게임 시작 시 라운드를 8·12·16·20라운드 중에서 고를 수 있습니다.",
+    ],
+  },
+  {
     version: "v1.28.0",
     date: "2026-12-17",
     summary: [

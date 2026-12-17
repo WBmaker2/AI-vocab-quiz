@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   MARBLE_BONUS_REWARD,
+  MARBLE_ROUND_OPTIONS,
   MARBLE_SPACES,
   MARBLE_STARTING_CASH,
   MARBLE_START_REWARD,
@@ -100,7 +101,8 @@ function setPlayer(state, playerId, patch) {
   };
 }
 
-test("보드판은 24칸이고 구매 가능한 땅은 18칸이다", () => {
+test("보드판은 24칸이고 구매 가능한 땅은 18칸이며 라운드는 8·12·16·20 중 고른다", () => {
+  assert.deepEqual(MARBLE_ROUND_OPTIONS, [8, 12, 16, 20]);
   assert.equal(MARBLE_SPACES.length, 24);
   assert.equal(
     MARBLE_SPACES.filter((space) => space.type === "property").length,
