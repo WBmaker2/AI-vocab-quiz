@@ -4,8 +4,9 @@ import { getWordEmoji } from "../utils/wordEmoji.js";
 export function WordImage({ item, variant = "card", decorative = false }) {
   const imageUrl = String(item?.imageUrl ?? "").trim();
   const word = String(item?.word ?? "").trim();
+  const meaning = String(item?.meaning ?? "").trim();
   const [failed, setFailed] = useState(false);
-  const emoji = getWordEmoji(word);
+  const emoji = getWordEmoji(word, meaning);
   const className = variant === "thumb" ? "word-image word-image-thumb" : "word-image";
 
   if (imageUrl && !failed) {

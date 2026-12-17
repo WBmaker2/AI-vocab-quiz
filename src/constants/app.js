@@ -40,6 +40,17 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.24.0",
+    date: "2026-12-17",
+    summary: [
+      "단어 그림을 고를 때 영어 철자만 보지 않고 한국어 뜻도 함께 확인하도록 바꿨습니다. 야구 방망이 `bat`에는 박쥐 대신 방망이 그림이, `fly`(날다)에는 파리 대신 날아가는 새 그림이 나옵니다.",
+      "`orange`(주황), `cold`(감기), `hot`(매운), `cook`(요리사), `letter`(글자), `take`(사다)처럼 뜻에 따라 그림이 달라져야 하는 단어에 알맞은 그림을 붙였습니다.",
+      "`watch TV`, `take a bath`, `baseball park`, `look like`처럼 단어 하나만 보고 그림이 잘못 붙던 표현은 표현 전체에 맞는 그림으로 고쳤습니다.",
+      "교과서 단어 중 그림이 없던 나라 이름, 달 이름, 불규칙 과거형, 생활 단어 등에 이모지 그림을 추가했습니다. 알맞은 이모지가 없는 무화과는 엉뚱한 그림 대신 비워 두었습니다.",
+      "그림은 용량이 작은 이모지만 사용해 가볍게 유지했습니다.",
+    ],
+  },
+  {
     version: "v1.23.1",
     date: "2026-12-17",
     summary: [

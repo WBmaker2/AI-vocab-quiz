@@ -207,7 +207,7 @@ export const WORD_EMOJI = {
   electricity: "⚡", pencil: "✏️", pen: "🖊️", eraser: "🧽",
   ruler: "📏", crayon: "🖍️", marker: "🖊️", scissors: "✂️",
   glue: "🧴", folder: "📁", file: "📁", calendar: "📅", map: "🗺️",
-  globe: "🌍", flag: "🚩", lunchbox: "🍱", waterbottle: "🚰",
+  globe: "🌍", flag: "🚩", lunchbox: "🍱", waterbottle: "🧴",
   desk: "🪑", chair: "🪑", blackboard: "📋", whiteboard: "📋",
   board: "📋", clock: "⏰", alarmclock: "⏰", pencilcase: "✏️",
   bookcase: "📚", bookshelf: "📚", chalk: "🖍️", microscope: "🔬",
@@ -220,7 +220,7 @@ export const WORD_EMOJI = {
   supermarket: "🛒", store: "🏪", shop: "🏪", restaurant: "🍽️",
   cafe: "☕", bakery: "🥐", museum: "🏛️", zoo: "🦁",
   aquarium: "🐠", amusementpark: "🎢", movietheater: "🎬",
-  cinema: "🎬", airport: "✈️", station: "🚉", busstop: "🚌",
+  cinema: "🎬", airport: "✈️", station: "🚉", busstop: "🚏",
   hotel: "🏨", church: "⛪", temple: "🛕", castle: "🏰",
   bridge: "🌉", street: "🛣️", road: "🛣️", city: "🏙️", town: "🏘️",
   country: "🌍", village: "🏡", park: "🏞️", farm: "🚜", field: "🌾",
@@ -372,4 +372,178 @@ export const WORD_EMOJI = {
   luggage: "🧳", suitcase: "🧳", recycle: "♻️", sign: "🪧",
   trophy: "🏆", medal: "🏅", crown: "👑", jewelry: "💎",
   candlelight: "🕯️", party: "🎉", together: "🤝",
+
+  // 교과서 보완 단어 (2026-12-17)
+  // 과일·음식·식기
+  beefsteak: "🥩", pot: "🍲",
+  // 집·생활용품
+  album: "📷", block: "🧱", floor: "🏢", hairdryer: "💇", hairpin: "🎀",
+  clothes: "👕", glove: "🧤", shoe: "👟", pocket: "👖",
+  // 건강·몸
+  curly: "🦱", fever: "🤒", headache: "🤕", toothache: "🦷",
+  runnynose: "🤧", medicine: "💊",
+  // 사람·직업·학교
+  everyone: "👥", job: "💼", pianist: "🎹", subject: "📚",
+  plan: "📝", show: "🎭", sport: "⚽", slide: "🛝", rope: "🪢",
+  // 장소·교통
+  place: "📍", drone: "🚁", festival: "🎉",
+  // 숫자·횟수
+  sixth: "6️⃣", twenty: "🔢", thirty: "🔢", forty: "🔢", fifty: "🔢",
+  thousand: "🔢", once: "1️⃣", twice: "2️⃣",
+  // 시간·날짜
+  oclock: "🕐", during: "⏳",
+  january: "📅", february: "📅", march: "📅", april: "📅",
+  may: "📅", june: "📅", july: "📅", august: "📅",
+  september: "📅", october: "📅", november: "📅", december: "📅",
+  // 나라
+  korea: "🇰🇷", australia: "🇦🇺", brazil: "🇧🇷", canada: "🇨🇦",
+  france: "🇫🇷", kenya: "🇰🇪", vietnam: "🇻🇳",
+  // 위치·기본 표현·기능어
+  on: "⬆️", in: "📥", under: "⬇️",
+  this: "👇", that: "👆", what: "❓", where: "📍", why: "🤔",
+  from: "🌍", than: "🆚", can: "💪", will: "🔮",
+  am: "🟰", is: "🟰", are: "🟰", be: "🟰", mine: "🙋",
+  // 형용사·동작·상태
+  straight: "📏", traditional: "🏮", live: "🏠", save: "🛟",
+  want: "🙏", thank: "🙏", miss: "💭", congratulation: "🎉",
+  cost: "💰", sale: "🏷️", size: "📏",
+  // 불규칙 과거형
+  ate: "🍽️", bought: "🛒", broke: "💔", built: "🧱", drew: "✏️",
+  made: "🛠️", met: "🤝", rode: "🚲", saw: "👀", swam: "🏊",
+  took: "✋", went: "🚶", wrote: "✍️",
+  came: "🚶", did: "✅", drank: "🥤", drove: "🚗", flew: "🕊️",
+  found: "🔍", gave: "🎁", got: "📥", ran: "🏃", sang: "🎤",
+  sat: "🪑", slept: "😴", spoke: "🗣️", stood: "🧍", was: "🟰",
+  were: "🟰", won: "🏆", wore: "👕", said: "💬", told: "💬",
+  thought: "🤔", knew: "💡", grew: "🌱", threw: "🤾", caught: "🤲",
+  taught: "🧑‍🏫", held: "🤲", sent: "📤", paid: "💵", sold: "🏷️",
+  fell: "🤕", felt: "🤲", chose: "🤔", woke: "⏰", began: "🚦",
+
+  // 어구 보완
+  notbad: "👌", watchtv: "📺", flyadrone: "🚁", sithere: "🪑",
+  takeabath: "🛁", takeapicture: "📷", drawapicture: "🎨",
+  cleanthepark: "🧹", gostraight: "⬆️",
+  baseballpark: "🏟️", looklike: "👀", soccerplayer: "⚽",
+  seeasoccergame: "⚽", uselessplastic: "♻️", spacestation: "🛰️",
+  sleepingbag: "🛌",
+};
+
+// 같은 영어 단어라도 한국어 뜻에 따라 그림이 달라져야 하는 경우.
+// 위에서부터 먼저 맞는 규칙을 사용하며, 맞는 규칙이 없으면 WORD_EMOJI 기본값을 쓴다.
+// contains: 뜻에 포함되면 맞음 / exclude: 뜻에 포함되면 이 규칙을 건너뜀 / pattern: 정규식
+export const WORD_EMOJI_MEANING_RULES = {
+  bat: [
+    { contains: ["야구", "방망이", "배트"], emoji: "🏏" },
+  ],
+  fly: [
+    { contains: ["드론"], emoji: "🚁" },
+    { contains: ["날다", "날아", "날려", "날리", "비행"], emoji: "🕊️" },
+  ],
+  watch: [
+    { contains: ["보다", "보고", "보기", "시청", "지켜보"], emoji: "👀" },
+  ],
+  orange: [
+    { contains: ["주황"], emoji: "🟠" },
+  ],
+  cold: [
+    { contains: ["감기"], emoji: "🤧" },
+  ],
+  hot: [
+    { contains: ["매운", "매워", "맵게", "맵다"], emoji: "🌶️" },
+  ],
+  cook: [
+    { contains: ["요리사"], emoji: "🧑‍🍳" },
+  ],
+  letter: [
+    { contains: ["글자", "문자", "알파벳"], emoji: "🔤" },
+  ],
+  last: [
+    { contains: ["지난"], emoji: "⏪" },
+  ],
+  take: [
+    { contains: ["사다", "구매"], emoji: "🛒" },
+  ],
+  took: [
+    { contains: ["찍", "사진"], emoji: "📷" },
+  ],
+  old: [
+    { contains: ["나이가 ~", "나이가~", "~살"], emoji: "🎂" },
+  ],
+  light: [
+    { contains: ["가벼"], emoji: "🪶" },
+  ],
+  close: [
+    { contains: ["가까"], emoji: "📍" },
+  ],
+  park: [
+    { contains: ["주차"], emoji: "🅿️" },
+  ],
+  ring: [
+    { contains: ["울리", "벨"], emoji: "🔔" },
+  ],
+  bow: [
+    { contains: ["활"], emoji: "🏹" },
+    { contains: ["나비넥타이", "리본"], emoji: "🎀" },
+  ],
+  wave: [
+    { contains: ["파도"], emoji: "🌊" },
+  ],
+  tie: [
+    { contains: ["묶", "매다"], emoji: "🪢" },
+  ],
+  suit: [
+    { contains: ["어울리"], emoji: "👌" },
+  ],
+  fan: [
+    { contains: ["팬", "애호가", "좋아하는 사람"], emoji: "🤩" },
+  ],
+  toast: [
+    { contains: ["건배"], emoji: "🥂" },
+  ],
+  mouse: [
+    { contains: ["마우스"], emoji: "🖱️" },
+  ],
+  ruler: [
+    { contains: ["통치", "지배", "왕"], emoji: "👑" },
+  ],
+  cricket: [
+    { contains: ["크리켓"], emoji: "🏏" },
+  ],
+  pepper: [
+    { contains: ["후추"], emoji: "🧂" },
+  ],
+  hard: [
+    { contains: ["어렵"], emoji: "😣" },
+  ],
+  kind: [
+    { contains: ["종류"], emoji: "🗂️" },
+  ],
+  right: [
+    { contains: ["맞", "옳"], exclude: ["오른쪽"], emoji: "✅" },
+  ],
+  left: [
+    { contains: ["떠나", "출발"], emoji: "🚶" },
+  ],
+  second: [
+    { pattern: /(?:^|[^가-힣])초(?:$|[^가-힣])/, emoji: "⏱️" },
+  ],
+  spring: [
+    { contains: ["용수철", "스프링"], emoji: "🌀" },
+  ],
+  fall: [
+    { contains: ["넘어지"], emoji: "🤕" },
+  ],
+  march: [
+    { contains: ["행진"], emoji: "🚶" },
+  ],
+  may: [
+    { contains: ["할지도", "해도", "아마"], emoji: "🤔" },
+  ],
+  present: [
+    { contains: ["참석"], emoji: "🙋" },
+    { contains: ["현재"], emoji: "⏰" },
+  ],
+  grade: [
+    { contains: ["학년"], emoji: "🎓" },
+  ],
 };

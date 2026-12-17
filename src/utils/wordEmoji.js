@@ -1,4 +1,4 @@
-import { WORD_EMOJI } from "./wordEmojiData.js";
+import { WORD_EMOJI, WORD_EMOJI_MEANING_RULES } from "./wordEmojiData.js";
 
 function normalizeEmojiKey(word) {
   return String(word ?? "")
@@ -6,8 +6,53 @@ function normalizeEmojiKey(word) {
     .replace(/[^a-z]/g, "");
 }
 
+function normalizeMeaning(meaning) {
+  return String(meaning ?? "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function lookupEmoji(key) {
   return WORD_EMOJI[key] ?? "";
+}
+
+function ruleMatchesMeaning(rule, meaning) {
+  const excludes = Array.isArray(rule.exclude) ? rule.exclude : [];
+  if (excludes.some((keyword) => meaning.includes(String(keyword).toLowerCase()))) {
+    return false;
+  }
+
+  if (rule.pattern instanceof RegExp) {
+    return rule.pattern.test(meaning);
+  }
+
+  const keywords = Array.isArray(rule.contains) ? rule.contains : [rule.contains];
+  return keywords.some(
+    (keyword) => keyword && meaning.includes(String(keyword).toLowerCase()),
+  );
+}
+
+function lookupMeaningEmoji(key, meaning) {
+  const rules = WORD_EMOJI_MEANING_RULES[key];
+
+  if (!rules || !meaning) {
+    return "";
+  }
+
+  const normalizedMeaning = normalizeMeaning(meaning);
+
+  if (!normalizedMeaning) {
+    return "";
+  }
+
+  for (const rule of rules) {
+    if (ruleMatchesMeaning(rule, normalizedMeaning)) {
+      return rule.emoji;
+    }
+  }
+
+  return "";
 }
 
 function addStemVariants(variants, stem) {
@@ -84,7 +129,13 @@ function buildWordVariants(key) {
   return [...new Set(variants)];
 }
 
-function lookupEmojiWithVariants(key) {
+function lookupEmojiWithVariants(key, meaning) {
+  const meaningEmoji = lookupMeaningEmoji(key, meaning);
+
+  if (meaningEmoji) {
+    return meaningEmoji;
+  }
+
   const exact = lookupEmoji(key);
 
   if (exact) {
@@ -92,6 +143,12 @@ function lookupEmojiWithVariants(key) {
   }
 
   for (const variant of buildWordVariants(key)) {
+    const variantMeaningEmoji = lookupMeaningEmoji(variant, meaning);
+
+    if (variantMeaningEmoji) {
+      return variantMeaningEmoji;
+    }
+
     const emoji = lookupEmoji(variant);
 
     if (emoji) {
@@ -102,7 +159,7 @@ function lookupEmojiWithVariants(key) {
   return "";
 }
 
-function getPhraseFallbackEmoji(word) {
+function getPhraseFallbackEmoji(word, meaning) {
   const tokens = String(word ?? "")
     .toLowerCase()
     .split(/[^a-z]+/)
@@ -114,7 +171,7 @@ function getPhraseFallbackEmoji(word) {
 
   // 영어 어구는 마지막 명사가 핵심인 경우가 많다.
   for (const token of [...tokens].reverse()) {
-    const emoji = lookupEmojiWithVariants(token);
+    const emoji = lookupEmojiWithVariants(token, meaning);
 
     if (emoji) {
       return emoji;
@@ -124,18 +181,18 @@ function getPhraseFallbackEmoji(word) {
   return "";
 }
 
-export function getWordEmoji(word) {
+export function getWordEmoji(word, meaning = "") {
   const key = normalizeEmojiKey(word);
 
   if (!key) {
     return "";
   }
 
-  const emoji = lookupEmojiWithVariants(key);
+  const emoji = lookupEmojiWithVariants(key, meaning);
 
   if (emoji) {
     return emoji;
   }
 
-  return getPhraseFallbackEmoji(word);
+  return getPhraseFallbackEmoji(word, meaning);
 }

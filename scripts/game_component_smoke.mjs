@@ -218,6 +218,34 @@ async function run() {
         },
       },
       {
+        name: "word-image-meaning",
+        activity: "word-image-meaning",
+        action: async (page) => {
+          const expected = [
+            ["bat-baseball", "🏏"],
+            ["bat-animal", "🦇"],
+            ["fly-verb", "🕊️"],
+            ["orange-color", "🟠"],
+          ];
+
+          for (const [id, emoji] of expected) {
+            const image = page.locator(`#${id} .word-image-emoji`);
+            await image.waitFor({
+              state: "visible",
+              timeout: REQUIRED_UI_TIMEOUT_MS,
+            });
+            const text = (await image.textContent()).trim();
+            if (text !== emoji) {
+              throw new Error(`Expected ${id} emoji ${emoji}, got "${text}".`);
+            }
+          }
+
+          if ((await page.locator("#fig-empty .word-image").count()) !== 0) {
+            throw new Error("Expected fig to stay without an emoji.");
+          }
+        },
+      },
+      {
         name: "listening",
         activity: "listening",
         action: async (page) => {

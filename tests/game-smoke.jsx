@@ -14,6 +14,7 @@ import { WordFishingGame } from "../src/components/WordFishingGame.jsx";
 import { WordMatchingGame } from "../src/components/WordMatchingGame.jsx";
 import { WordSpellingGame } from "../src/components/WordSpellingGame.jsx";
 import { WordTypingGame } from "../src/components/WordTypingGame.jsx";
+import { WordImage } from "../src/components/WordImage.jsx";
 import { GRADE_OPTIONS, PUBLISHER_OPTIONS } from "../src/constants/vocabulary.js";
 
 const fishingItems = [
@@ -551,6 +552,26 @@ function renderActivity(activity) {
       );
     case "teacher-sentence":
       return <SentenceTeacherSmoke />;
+    case "word-image-meaning":
+      return (
+        <div>
+          <div id="bat-baseball">
+            <WordImage item={{ word: "bat", meaning: "야구 방망이" }} />
+          </div>
+          <div id="bat-animal">
+            <WordImage item={{ word: "bat", meaning: "박쥐" }} />
+          </div>
+          <div id="fly-verb">
+            <WordImage item={{ word: "fly", meaning: "날다" }} />
+          </div>
+          <div id="orange-color">
+            <WordImage item={{ word: "orange", meaning: "주황" }} />
+          </div>
+          <div id="fig-empty">
+            <WordImage item={{ word: "fig", meaning: "무화과" }} />
+          </div>
+        </div>
+      );
     case "listening":
       return <ListeningQuiz {...commonProps} studentGrade="3" />;
     case "speaking":
