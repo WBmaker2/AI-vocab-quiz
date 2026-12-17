@@ -40,6 +40,14 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.26.0",
+    date: "2026-12-17",
+    summary: [
+      "첫 화면 제목 아래 핵심 기능 안내에서 `교실 공유 저장` 문구를 삭제했습니다.",
+      "첫 화면 아래쪽의 별도 안내 카드를 정리해 학생 활동 시작 영역에 더 집중할 수 있도록 화면을 간결하게 바꿨습니다.",
+    ],
+  },
+  {
     version: "v1.25.0",
     date: "2026-12-17",
     summary: [

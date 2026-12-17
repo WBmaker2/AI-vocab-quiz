@@ -422,7 +422,27 @@ async function run() {
       timeout: REQUIRED_UI_TIMEOUT_MS,
     });
 
-    await page.getByRole("button", { name: "Google 로그인 후 시작" }).click();
+    if ((await page.getByText("교실 공유 저장", { exact: true }).count()) !== 0) {
+      throw new Error("Landing page must not show the '교실 공유 저장' badge.");
+    }
+    if (
+      (await page
+        .getByRole("heading", { name: "교과 학습 자료 관리", exact: true })
+        .count()) !== 0
+    ) {
+      throw new Error("Landing page must not show the teacher mode card.");
+    }
+
+    const ttsBadge = page.getByText("TTS 듣기 퀴즈", { exact: true });
+    const sttBadge = page.getByText("STT 말하기 연습", { exact: true });
+    await ttsBadge.click();
+    await page.waitForTimeout(150);
+
+    if ((await page.locator('.view-content[data-view="home"]').count()) !== 1) {
+      throw new Error("Single click on a hero badge must not open the admin page.");
+    }
+
+    await ttsBadge.dblclick();
     await assertVisible(page, "학습 자료 관리");
     await assertHidden(page, "브라우저 안내");
     const teacherView = page.locator(
@@ -440,6 +460,17 @@ async function run() {
     await assertNoHorizontalOverflow(page, 360, 800);
     assertNoCriticalPageDiagnostics(diagnostics, baseUrl);
     await assertNoA11yViolations(page, "teacher-workspace");
+
+    await page.getByRole("button", { name: "홈으로" }).click();
+    await page.locator('.view-content[data-view="home"]').waitFor({
+      state: "visible",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+    await sttBadge.dblclick();
+    await teacherView.waitFor({
+      state: "visible",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
 
     console.log("playwright smoke: ok");
   } finally {

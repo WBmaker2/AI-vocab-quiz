@@ -451,7 +451,6 @@ function SentenceLaunchSmoke() {
     <ModeSelector
       gradeOptions={GRADE_OPTIONS}
       remoteConfigured
-      auth={{ signedIn: false }}
       schoolQuery=""
       schoolBrowseMode="featured"
       featuredSchools={[{ id: "school-1", name: "테스트초" }]}
@@ -499,7 +498,6 @@ function SentenceLaunchSmoke() {
       }
       onLoadSentenceSets={async () => false}
       onOpenSentenceOrder={noop}
-      onOpenTeacher={noop}
       onOpenListening={noop}
       onOpenSpeaking={noop}
       onOpenDictation={noop}

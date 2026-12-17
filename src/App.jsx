@@ -317,9 +317,18 @@ function App() {
                 {chromeLayout.subtitle}
               </p>
               <div className="hero-badges" aria-label="핵심 기능">
-                <span>TTS 듣기 퀴즈</span>
-                <span>STT 말하기 연습</span>
-                <span>교실 공유 저장</span>
+                <span
+                  className="hero-badge-hidden-entry"
+                  onDoubleClick={() => navigateTo(APP_VIEWS.TEACHER)}
+                >
+                  TTS 듣기 퀴즈
+                </span>
+                <span
+                  className="hero-badge-hidden-entry"
+                  onDoubleClick={() => navigateTo(APP_VIEWS.TEACHER)}
+                >
+                  STT 말하기 연습
+                </span>
               </div>
             </>
           )}
@@ -356,7 +365,6 @@ function App() {
           <ModeSelector
             gradeOptions={GRADE_OPTIONS}
             remoteConfigured={library.remoteConfigured}
-            auth={library.auth}
             selection={library.student.selection}
             units={library.student.units}
             matchingUnits={library.student.matchingUnits}
@@ -381,7 +389,6 @@ function App() {
             onToggleSentenceUnit={library.student.sentence.toggleUnit}
             onLoadSentenceSets={library.student.sentence.loadSelectedSets}
             onOpenSentenceOrder={() => navigateTo(APP_VIEWS.SENTENCE_ORDER)}
-            onOpenTeacher={() => navigateTo(APP_VIEWS.TEACHER)}
             onOpenListening={() => navigateTo(APP_VIEWS.LISTENING)}
             onOpenSpeaking={() => navigateTo(APP_VIEWS.SPEAKING)}
             onOpenDictation={() => navigateTo(APP_VIEWS.DICTATION)}

@@ -544,6 +544,20 @@ async function run() {
             state: "visible",
             timeout: REQUIRED_UI_TIMEOUT_MS,
           });
+          if (
+            (await page
+              .getByRole("heading", { name: "교과 학습 자료 관리", exact: true })
+              .count()) !== 0
+          ) {
+            throw new Error("Home must not show the teacher mode card.");
+          }
+          if (
+            (await page
+              .getByRole("button", { name: "Google 로그인 후 시작" })
+              .count()) !== 0
+          ) {
+            throw new Error("Home must not show the teacher login entry button.");
+          }
           await page.getByRole("button", { name: "문장 순서 맞추기" }).click();
           await page.getByRole("heading", { name: "문장 순서 맞추기에 사용할 단원 선택" }).waitFor({
             state: "visible",

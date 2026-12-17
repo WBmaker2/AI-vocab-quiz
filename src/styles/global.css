@@ -387,6 +387,11 @@ button {
   color: #8c4b00;
 }
 
+.hero-badge-hidden-entry {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .notice-card {
   margin-top: 1rem;
   padding: 0.8rem 1rem;
@@ -469,15 +474,6 @@ button {
   margin: 0;
   color: #51677e;
   font-weight: 700;
-}
-
-.mode-card-support {
-  padding-top: 1.1rem;
-}
-
-.mode-card-teacher {
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 243, 210, 0.85));
 }
 
 .mode-card-student {

@@ -7,7 +7,6 @@ const SHOW_DICTATION_BUTTON = false;
 export function ModeSelector({
   gradeOptions,
   remoteConfigured,
-  auth,
   selection,
   units,
   matchingUnits,
@@ -32,7 +31,6 @@ export function ModeSelector({
   onToggleSentenceUnit,
   onLoadSentenceSets,
   onOpenSentenceOrder,
-  onOpenTeacher,
   onOpenListening,
   onOpenSpeaking,
   onOpenDictation,
@@ -415,20 +413,6 @@ export function ModeSelector({
             다른 단원 문장을 체크해 풀 수 있습니다.
           </p>
         ) : null}
-      </article>
-
-      <article className="mode-card mode-card-teacher mode-card-support">
-        <div className="mode-card-top">
-          <p className="mode-label">Teacher Mode</p>
-          <h2>교과 학습 자료 관리</h2>
-          <p className="mode-card-copy">
-            Google 로그인 후 승인된 관리자는 초등학교 3~6학년 영어 YBM(최)
-            교과의 단어·문장 학습 자료를 등록하고 공개할 수 있습니다.
-          </p>
-        </div>
-        <button type="button" className="primary-button" onClick={onOpenTeacher}>
-          {auth.signedIn ? "학습 자료 관리 열기" : "Google 로그인 후 시작"}
-        </button>
       </article>
     </section>
   );
