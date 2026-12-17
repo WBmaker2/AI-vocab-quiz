@@ -41,3 +41,9 @@
 - `npm run build`: 통과
 - `npm run test:smoke`: 통과
 - `npm audit --omit=dev`: 취약점 0개
+
+## 배포
+
+- 커밋 `6f0c9ba`를 `main`에 푸시하고 Firebase Hosting(`talking-vocab-quiz`)에 배포했습니다.
+- 라이브 주소: <https://talking-vocab-quiz.web.app/>
+- 라이브 확인: 홈 버전 `v1.24.0`, `업데이트 내역` 버튼, YBM(최) 교과서 안내문 표시 확인
