@@ -402,7 +402,11 @@ function App() {
             onOpenSpelling={() => navigateTo(APP_VIEWS.SPELLING)}
             onOpenTyping={() => navigateTo(APP_VIEWS.TYPING)}
             onOpenBingo={() => navigateTo(APP_VIEWS.BINGO_JOIN)}
-            onOpenMarble={() => navigateTo(APP_VIEWS.MARBLE)}
+            onOpenMarble={() => {
+              if (hasStudentVocabulary) {
+                navigateTo(APP_VIEWS.MARBLE);
+              }
+            }}
           />
         ) : null}
 

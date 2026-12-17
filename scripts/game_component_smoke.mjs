@@ -1069,6 +1069,77 @@ async function run() {
         },
       },
       {
+        name: "landing-gate",
+        activity: "landing-gate",
+        action: async (page) => {
+          await page
+            .getByRole("heading", { name: "학생 활동 시작" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const marbleButton = page.getByRole("button", { name: "영단어 마블" });
+          const matchingButton = page.getByRole("button", {
+            name: "단어 짝 맞추기",
+          });
+
+          if (
+            !(await marbleButton.isDisabled()) ||
+            !(await matchingButton.isDisabled())
+          ) {
+            throw new Error(
+              "Word Marble and Word Matching must stay disabled until a vocabulary set is loaded.",
+            );
+          }
+
+          await page.getByRole("button", { name: "테스트 단어 세트 적용" }).click();
+
+          if (
+            (await marbleButton.isDisabled()) ||
+            (await matchingButton.isDisabled())
+          ) {
+            throw new Error(
+              "Word Marble and Word Matching must be enabled after a vocabulary set is loaded.",
+            );
+          }
+
+          await matchingButton.click();
+          await page
+            .getByRole("heading", { name: "게임에 사용할 단원 선택" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+
+          const readCheckedUnits = () =>
+            page.evaluate(() =>
+              Array.from(document.querySelectorAll(".matching-unit-grid label"))
+                .filter((label) => label.querySelector("input")?.checked)
+                .map((label) => label.textContent.trim()),
+            );
+
+          const initialChecked = await readCheckedUnits();
+
+          if (JSON.stringify(initialChecked) !== JSON.stringify(["2단원"])) {
+            throw new Error(
+              `Expected the loaded unit 2 to be preselected, got ${JSON.stringify(initialChecked)}.`,
+            );
+          }
+
+          await page
+            .locator(".matching-unit-grid label")
+            .filter({ hasText: "3단원" })
+            .locator("input")
+            .check();
+          const updatedChecked = await readCheckedUnits();
+
+          if (JSON.stringify(updatedChecked) !== JSON.stringify(["2단원", "3단원"])) {
+            throw new Error(
+              `Expected unit checkboxes to remain editable, got ${JSON.stringify(updatedChecked)}.`,
+            );
+          }
+
+          await marbleButton.click();
+          await page.waitForFunction(() => window.__marbleOpened === true, null, {
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+        },
+      },
+      {
         name: "sentence-launch",
         activity: "sentence-launch",
         action: async (page) => {

@@ -671,6 +671,71 @@ function SentenceLaunchSmoke() {
   );
 }
 
+function LandingGameGateSmoke() {
+  const [hasVocabulary, setHasVocabulary] = useState(false);
+  const [matchingUnits, setMatchingUnits] = useState([]);
+  const noop = () => {};
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          setHasVocabulary(true);
+          setMatchingUnits(["2"]);
+        }}
+      >
+        테스트 단어 세트 적용
+      </button>
+      <ModeSelector
+        gradeOptions={GRADE_OPTIONS}
+        remoteConfigured
+        selection={{ grade: "3", unit: "2" }}
+        units={["1", "2", "3"]}
+        matchingUnits={matchingUnits}
+        vocabularyLoading={false}
+        matchingLoading={false}
+        initialMatchingPanelOpen={false}
+        unitsLoading={false}
+        status=""
+        error=""
+        hasVocabulary={hasVocabulary}
+        currentItemCount={hasVocabulary ? 5 : 0}
+        sentenceUnits={[]}
+        sentenceSelectedUnits={[]}
+        sentenceLoading={false}
+        sentencePreparing={false}
+        sentenceError=""
+        onSelectionChange={noop}
+        onLoadSet={noop}
+        onToggleMatchingUnit={(unit) =>
+          setMatchingUnits((current) =>
+            current.includes(unit)
+              ? current.filter((entry) => entry !== unit)
+              : [...current, unit].sort(),
+          )
+        }
+        onSeedMatchingUnits={(unit) => setMatchingUnits([unit])}
+        onLoadMatchingSet={async () => false}
+        onToggleSentenceUnit={noop}
+        onLoadSentenceSets={async () => false}
+        onOpenSentenceOrder={noop}
+        onOpenListening={noop}
+        onOpenSpeaking={noop}
+        onOpenDictation={noop}
+        onOpenMatching={noop}
+        onOpenFishing={noop}
+        onOpenSpelling={noop}
+        onOpenTyping={noop}
+        onOpenBingo={noop}
+        onOpenMarble={() => {
+          window.__marbleOpened = true;
+        }}
+      />
+    </div>
+  );
+}
+
 function BingoJoinSmoke() {
   const [joinCode, setJoinCode] = useState("");
   const [playerName, setPlayerName] = useState("");
@@ -756,6 +821,9 @@ function renderActivity(activity) {
   switch (activity) {
     case "error-boundary":
       return <ErrorBoundarySmoke />;
+    case "landing-gate":
+      window.__marbleOpened = false;
+      return <LandingGameGateSmoke />;
     case "sentence-launch":
       return <SentenceLaunchSmoke />;
     case "sentence-pronounce":

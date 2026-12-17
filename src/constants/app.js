@@ -40,6 +40,14 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.30.0",
+    date: "2026-12-17",
+    summary: [
+      "첫 화면에서 `영단어 마블`과 `단어 짝 맞추기` 버튼은 `단어 세트 불러오기`를 마친 뒤에 활성화됩니다.",
+      "단어 세트를 불러오면 그 학년과 단원이 두 게임의 기본 단원으로 선택됩니다. 게임 준비 화면에서는 지금처럼 단원 체크박스로 다른 단원을 추가하거나 뺄 수 있습니다.",
+    ],
+  },
+  {
     version: "v1.29.0",
     date: "2026-12-17",
     summary: [

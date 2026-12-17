@@ -63,6 +63,7 @@ export function ModeSelector({
 
   useEffect(() => {
     if (
+      !hasVocabulary ||
       !matchingPanelOpen ||
       matchingUnits.length > 0 ||
       !selection.unit ||
@@ -73,6 +74,7 @@ export function ModeSelector({
 
     onSeedMatchingUnits(selection.unit);
   }, [
+    hasVocabulary,
     matchingPanelOpen,
     matchingUnits.length,
     onSeedMatchingUnits,
@@ -84,10 +86,15 @@ export function ModeSelector({
     if (previousScopeRef.current !== scopeKey) {
       previousScopeRef.current = scopeKey;
       setSentencePanelOpen(false);
+      setMatchingPanelOpen(false);
     }
   }, [scopeKey]);
 
   async function handleStartMatching() {
+    if (!hasVocabulary || matchingUnits.length === 0) {
+      return;
+    }
+
     const loaded = await onLoadMatchingSet();
 
     if (loaded) {
@@ -193,7 +200,7 @@ export function ModeSelector({
           />
         ) : null}
 
-        {matchingPanelOpen ? (
+        {matchingPanelOpen && hasVocabulary ? (
           <article className="matching-launch-card">
             <div className="section-heading compact">
               <div>
@@ -347,7 +354,12 @@ export function ModeSelector({
                 type="button"
                 className="ghost-button"
                 onClick={onOpenMarble}
-                disabled={!remoteConfigured}
+                disabled={!remoteConfigured || !hasVocabulary || setLoadBusy}
+                title={
+                  !hasVocabulary
+                    ? "단어 세트를 불러온 뒤 사용할 수 있어요"
+                    : undefined
+                }
               >
                 영단어 마블
               </button>
@@ -355,7 +367,17 @@ export function ModeSelector({
                 type="button"
                 className="ghost-button"
                 onClick={() => setMatchingPanelOpen((current) => !current)}
-                disabled={!remoteConfigured || unitsLoading || setLoadBusy}
+                disabled={
+                  !remoteConfigured ||
+                  !hasVocabulary ||
+                  unitsLoading ||
+                  setLoadBusy
+                }
+                title={
+                  !hasVocabulary
+                    ? "단어 세트를 불러온 뒤 사용할 수 있어요"
+                    : undefined
+                }
               >
                 단어 짝 맞추기
               </button>
@@ -404,8 +426,9 @@ export function ModeSelector({
         {!hasVocabulary ? (
           <p className="inline-hint">
             학년과 단원을 고른 뒤 공개된 단어 세트를 먼저 불러오세요. 단어 세트를
-            불러오면 해당 단원의 문장 세트와 같은 학년의 문장 단원 목록도 함께
-            준비됩니다.
+            불러오면 영단어 마블·단어 짝 맞추기 같은 게임 활동이 열리고, 불러온
+            학년과 단원이 두 게임의 기본 단원으로 선택됩니다. 해당 단원의 문장
+            세트와 같은 학년의 문장 단원 목록도 함께 준비됩니다.
           </p>
         ) : sentenceUnits.length === 0 &&
           !sentenceError &&
