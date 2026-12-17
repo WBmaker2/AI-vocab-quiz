@@ -353,19 +353,6 @@ export function ModeSelector({
               <button
                 type="button"
                 className="ghost-button"
-                onClick={onOpenMarble}
-                disabled={!remoteConfigured || !hasVocabulary || setLoadBusy}
-                title={
-                  !hasVocabulary
-                    ? "단어 세트를 불러온 뒤 사용할 수 있어요"
-                    : undefined
-                }
-              >
-                영단어 마블
-              </button>
-              <button
-                type="button"
-                className="ghost-button"
                 onClick={() => setMatchingPanelOpen((current) => !current)}
                 disabled={
                   !remoteConfigured ||
@@ -408,10 +395,23 @@ export function ModeSelector({
               <button
                 type="button"
                 className="ghost-button"
+                onClick={onOpenMarble}
+                disabled={!remoteConfigured || !hasVocabulary || setLoadBusy}
+                title={
+                  !hasVocabulary
+                    ? "단어 세트를 불러온 뒤 사용할 수 있어요"
+                    : undefined
+                }
+              >
+                영단어 마블
+              </button>
+              <button
+                type="button"
+                className="ghost-button"
                 onClick={onOpenBingo}
                 disabled={!remoteConfigured}
               >
-                학급 빙고 게임
+                학급 빙고
               </button>
             </div>
           </section>

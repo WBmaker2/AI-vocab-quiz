@@ -1075,6 +1075,28 @@ async function run() {
           await page
             .getByRole("heading", { name: "학생 활동 시작" })
             .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const gameButtonLabels = (
+            await page
+              .locator('section[aria-labelledby="game-activity-label"] button')
+              .allTextContents()
+          ).map((text) => text.trim());
+
+          if (
+            JSON.stringify(gameButtonLabels) !==
+            JSON.stringify([
+              "단어 짝 맞추기",
+              "단어 낚시",
+              "철자 완성 게임",
+              "영어 단어 타자 게임",
+              "영단어 마블",
+              "학급 빙고",
+            ])
+          ) {
+            throw new Error(
+              `Game activity buttons are out of order or mislabeled: ${JSON.stringify(gameButtonLabels)}`,
+            );
+          }
+
           const marbleButton = page.getByRole("button", { name: "영단어 마블" });
           const matchingButton = page.getByRole("button", {
             name: "단어 짝 맞추기",

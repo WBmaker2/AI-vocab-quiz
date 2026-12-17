@@ -259,18 +259,21 @@ async function run() {
       .locator('section[aria-labelledby="game-activity-label"] button')
       .allTextContents();
     const normalizedButtons = activityButtons.map((text) => text.trim());
-    const fishingIndex = normalizedButtons.indexOf("단어 낚시");
-    const spellingIndex = normalizedButtons.indexOf("철자 완성 게임");
-    const typingIndex = normalizedButtons.indexOf("영어 단어 타자 게임");
+    const expectedGameButtons = [
+      "단어 짝 맞추기",
+      "단어 낚시",
+      "철자 완성 게임",
+      "영어 단어 타자 게임",
+      "영단어 마블",
+      "학급 빙고",
+    ];
 
     if (
-      fishingIndex === -1 ||
-      spellingIndex === -1 ||
-      typingIndex === -1 ||
-      fishingIndex >= spellingIndex ||
-      spellingIndex >= typingIndex
+      JSON.stringify(normalizedButtons) !== JSON.stringify(expectedGameButtons)
     ) {
-      throw new Error("Spelling activity button order is incorrect.");
+      throw new Error(
+        `Game activity button order or labels are incorrect: ${JSON.stringify(normalizedButtons)}`,
+      );
     }
 
     for (const viewport of [

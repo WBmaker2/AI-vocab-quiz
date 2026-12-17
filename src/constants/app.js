@@ -40,6 +40,14 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.31.0",
+    date: "2026-12-17",
+    summary: [
+      "첫 화면 게임 활동 버튼 순서를 `단어 짝 맞추기` → `단어 낚시` → `철자 완성 게임` → `영어 단어 타자 게임` → `영단어 마블` → `학급 빙고` 순으로 정리했습니다.",
+      "`학급 빙고 게임` 버튼 이름을 `학급 빙고`로 바꿨습니다.",
+    ],
+  },
+  {
     version: "v1.30.0",
     date: "2026-12-17",
     summary: [
