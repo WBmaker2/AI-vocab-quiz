@@ -74,7 +74,19 @@
   - `npm run test:activities`와 `npm run test:smoke`: 이 환경에 Playwright용 Chromium 실행 파일이 설치되어 있지 않아 실행하지 못했습니다. 대신 같은 흐름을 ego lite와 테스트 스모크 화면으로 확인했습니다.
   - `npm run test:rules`: 이 환경에 Java 런타임이 없어 Firestore 에뮬레이터를 시작하지 못했습니다. 규칙 문법과 동작은 에뮬레이터가 있는 환경에서 다시 확인해야 합니다.
 
+## 배포 확인 (2026-12-18)
+
+- 커밋: `feat: add word space voyage game and grade game settings v1.32.0`
+- Firestore 규칙 배포: `firestore.rules` 컴파일 성공 후 `cloud.firestore`에 반영됨 (기존 미사용 함수 경고 2건은 이번 변경과 무관)
+- Firebase Hosting 배포: `npm run build:firebase`로 `authDomain`을 `talking-vocab-quiz.web.app`에 맞춰 빌드한 뒤 배포 완료
+- 라이브 주소: https://talking-vocab-quiz.web.app/
+- 라이브 확인:
+  - 버전 `v1.32.0`
+  - 단어 세트를 불러온 뒤 게임 활동 버튼이 `… → 영어 단어 타자 게임 → 우주 여행 → 영단어 마블 → 학급 빙고` 순서로 표시되고, `우주 여행`이 `영단어 마블` 왼쪽(`x=547`, `x=734`)에 있음
+  - `우주 여행` 버튼으로 진입한 화면의 헤더는 `영단어 우주 여행`, 3학년 공개 단원 10개가 체크박스로 표시되고 1단원이 미리 선택됨
+  - 항로 준비 후 여정 길이 선택 화면에서 `8개 단어`·`12개 단어`·`준비된 전체 15개 단어`와 `우주 여행 출발` 버튼이 정상 표시됨
+
 ## 남은 확인
 
 - 실제 관리자 Google 로그인 계정으로 `게임 설정`을 저장한 뒤 학생 첫 화면에서 버튼이 사라지는지 운영 환경에서 한 번 더 확인하는 것이 좋습니다.
-- `npm run test:rules`로 `gameSettings` 규칙 테스트를 실행해 권한 경계를 확인해야 합니다.
+- `npm run test:rules`로 `gameSettings` 규칙 테스트를 실행해 권한 경계를 확인해야 합니다. (규칙 자체는 운영 Firestore에 컴파일·배포되었습니다.)
