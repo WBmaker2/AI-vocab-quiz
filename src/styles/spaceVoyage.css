@@ -1128,13 +1128,14 @@
 
 .space-overlay-sound {
   position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
+  top: 0.65rem;
+  right: 0.65rem;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  min-height: 2.4rem;
-  padding: 0.3rem 0.6rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.65rem;
   border: 1px solid rgba(160, 190, 255, 0.28);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
@@ -1723,7 +1724,8 @@
 
 .space-result-actions {
   justify-content: center;
-  margin-top: 0.15rem;
+  margin-top: -0.15rem;
+  padding: 0 0.25rem;
 }
 
 @media (max-width: 920px) {
@@ -1847,10 +1849,10 @@
   }
 
   .space-icon-button {
-    min-width: 2.65rem;
-    min-height: 2.65rem;
+    min-width: 2.8rem;
+    min-height: 2.8rem;
     padding: 0.25rem;
-    border-radius: 12px;
+    border-radius: 13px;
   }
 
   .space-button-label {

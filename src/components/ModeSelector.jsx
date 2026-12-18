@@ -346,7 +346,7 @@ export function ModeSelector({
           </section>
 
           <section
-            className="activity-group"
+            className="activity-group activity-group-games"
             aria-labelledby="game-activity-label"
           >
             <p id="game-activity-label" className="activity-group-label">

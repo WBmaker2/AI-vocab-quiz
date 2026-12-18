@@ -40,6 +40,15 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.32.2",
+    date: "2026-12-19",
+    summary: [
+      "영단어 우주 여행 결과 화면에서 `같은 단원으로 다시 여행`·`단원 다시 고르기`·`홈으로` 버튼을 점수 카드 바로 아래로 옮겨, 단어 정리를 스크롤하지 않아도 다시 여행할 수 있게 했습니다.",
+      "영단어 우주 여행 모바일 화면의 `소리 끄기`·`일시정지` 버튼과 일시정지 창의 소리 버튼을 44px 이상으로 키워 누르기 쉽게 했습니다.",
+      "첫 화면 게임 활동 버튼의 글자가 두 줄로 꺾이지 않도록 정리해, 화면 너비와 관계없이 게임 버튼 높이가 같아지게 했습니다.",
+    ],
+  },
+  {
     version: "v1.32.1",
     date: "2026-12-18",
     summary: [

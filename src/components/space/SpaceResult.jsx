@@ -90,6 +90,26 @@ export function SpaceResult({
         </p>
       </div>
 
+      <div className="space-action-row space-result-actions">
+        <button
+          type="button"
+          className="primary-button btn-pulse"
+          onClick={onPlayAgain}
+        >
+          같은 단원으로 다시 여행
+        </button>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={onChangeUnits}
+        >
+          단원 다시 고르기
+        </button>
+        <button type="button" className="ghost-button" onClick={onHome}>
+          홈으로
+        </button>
+      </div>
+
       <div className="space-surface space-result-review">
         <div className="space-result-review-head">
           <div>
@@ -160,26 +180,6 @@ export function SpaceResult({
             {speakError}
           </p>
         ) : null}
-      </div>
-
-      <div className="space-action-row space-result-actions">
-        <button
-          type="button"
-          className="primary-button btn-pulse"
-          onClick={onPlayAgain}
-        >
-          같은 단원으로 다시 여행
-        </button>
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={onChangeUnits}
-        >
-          단원 다시 고르기
-        </button>
-        <button type="button" className="ghost-button" onClick={onHome}>
-          홈으로
-        </button>
       </div>
     </section>
   );
