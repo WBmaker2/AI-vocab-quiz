@@ -48,4 +48,11 @@
 - 커밋: `style: polish space voyage result actions and touch targets v1.32.2`
 - Firebase Hosting 배포 완료 (Firestore 규칙 변경 없음)
 - 라이브 주소: https://talking-vocab-quiz.web.app/
-- 배포 후 ego lite 확인 결과는 아래에 이어서 기록합니다.
+- 배포 후 ego lite 확인 (`evidence/live-cleanup-verification-results.json`, `evidence/live-cleanup-mobile-result.png`, `evidence/live-cleanup-desktop-result.png`):
+  - 라이브 버전 `v1.32.2`, 3학년 1단원 8단어 완주(첫 시도 8/8, 별 3개, 1,360점)
+  - 모바일 390×844: HUD `소리 끄기`·`일시정지` 버튼 45×45px, 일시정지 창 소리 버튼 88×44px, 조종 버튼 50px
+  - 모바일 결과 화면: 결과 버튼 묶음 y=613~785, `같은 단원으로 다시 여행` y=612~662로 스크롤 없이 보임. 단어 정리는 y=801부터 시작.
+  - 데스크톱 1440×900 결과 화면: 결과 버튼 묶음 y=578~630, 주 버튼 y=579~629로 스크롤 없이 보임.
+  - 앱 예외 0건.
+- 첫 화면 게임 활동 버튼 정리(모든 너비에서 높이 50px·글자 한 줄)는 로컬 개발 서버에서 320~1440px 15개 너비로 확인했고, 같은 CSS가 `v1.32.2` 빌드에 포함되어 배포되었습니다.
+- 참고: Firebase Hosting이 `index.html`에 `cache-control: max-age=3600`을 설정하므로, 배포 직전에 사이트를 열어 둔 브라우저는 최대 1시간 동안 이전 `index.html`을 캐시에서 받을 수 있습니다. 라이브 확인은 `https://talking-vocab-quiz.web.app/?qa=1322`로 캐시를 우회해 진행했습니다. 기존에 열어 둔 탭은 새로고침하면 `v1.32.2`를 받습니다.
