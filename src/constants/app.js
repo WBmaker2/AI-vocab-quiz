@@ -40,6 +40,14 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.32.1",
+    date: "2026-12-18",
+    summary: [
+      "영단어 우주 여행의 `영어 → 뜻` 문제에서 같은 뜻을 가진 단어가 두 개의 보기로 나와, 뜻이 맞는 포드를 골라도 오답이 되던 문제를 고쳤습니다.",
+      "별이 단어 포드보다 먼저 우주선 앞을 지나가도록 위치를 바꿔, 게임 안내처럼 별을 모아 보너스 점수를 얻을 수 있게 했습니다.",
+    ],
+  },
+  {
     version: "v1.32.0",
     date: "2026-12-18",
     summary: [

@@ -142,7 +142,9 @@ function orderTargetsByUnit(targets, rng) {
 
 function pickSpaceDistractors(target, pool, type, rng) {
   const valid = [];
-  const seenTexts = new Set();
+  const seenTexts = new Set([
+    type === "ko-to-en" ? target.normalizedWord : target.normalizedMeaning,
+  ]);
   const seenPairs = new Set([
     type === "ko-to-en" ? target.normalizedMeaning : target.normalizedWord,
   ]);

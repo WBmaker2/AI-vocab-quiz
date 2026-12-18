@@ -421,7 +421,9 @@ export function startSpaceWave(
       id: `star-${scene.waveSerial}-${index}`,
       kind: "star",
       lane: starLanes[index] ?? index,
-      x: scene.width + 274 + index * 176,
+      // Stars start between the ship and the pod gate so they reach the ship
+      // before the word pods, instead of being cleared before the ship meets them.
+      x: scene.width * (index === 0 ? 0.58 : 0.82),
       width: baseStarRadius * 2.4,
       height: baseStarRadius * 2.4,
       radius: baseStarRadius + (index === 1 && !scene.compact ? 1 : 0),

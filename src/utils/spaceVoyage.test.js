@@ -189,6 +189,59 @@ test("같은 뜻을 가진 단어가 있어도 정답이 두 개인 선택지를
   }
 });
 
+test("영어→뜻 문제에서 같은 뜻을 가진 다른 단어를 오답 선택지로 쓰지 않는다", () => {
+  const cases = [
+    {
+      duplicate: { id: "see", word: "see", meaning: "보다", unit: "1" },
+      target: { id: "look", word: "look", meaning: "보다", unit: "1" },
+    },
+    {
+      duplicate: { id: "hi", word: "hi", meaning: "안녕", unit: "1" },
+      target: { id: "hello", word: "hello", meaning: "안녕", unit: "1" },
+    },
+  ];
+
+  for (const { duplicate, target } of cases) {
+    const items = [
+      duplicate,
+      { id: "apple", word: "apple", meaning: "사과", unit: "1" },
+      target,
+      { id: "banana", word: "banana", meaning: "바나나", unit: "1" },
+      { id: "book", word: "book", meaning: "책", unit: "1" },
+    ];
+    const deck = buildSpaceQuestionDeck({
+      items,
+      count: 5,
+      rng: rngNoSwaps,
+    });
+    const question = deck[2];
+
+    assert.equal(question.type, "en-to-ko");
+    assert.equal(question.prompt, target.word);
+    const optionTexts = question.options.map((option) =>
+      normalizeSpaceText(option.text),
+    );
+    assert.equal(new Set(optionTexts).size, 3, question.id);
+    assert.equal(
+      optionTexts.filter(
+        (text) => text === normalizeSpaceText(target.meaning),
+      ).length,
+      1,
+      question.id,
+    );
+    assert.equal(
+      question.options.some(
+        (option) =>
+          !option.correct &&
+          normalizeSpaceText(option.word) ===
+            normalizeSpaceText(duplicate.word),
+      ),
+      false,
+      question.id,
+    );
+  }
+});
+
 test("단원 조합은 빈 항목을 빼고 검증 결과를 돌려준다", () => {
   const combined = combineSpaceUnitSets({
     units: ["1", "2"],
