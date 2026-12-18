@@ -40,4 +40,9 @@
 - 커밋: `fix: prevent duplicate meaning pods and place stars ahead v1.32.1`
 - Firebase Hosting 배포 완료 (Firestore 규칙 변경 없음)
 - 라이브 주소: https://talking-vocab-quiz.web.app/
-- 배포 후 ego lite 확인 결과는 아래에 이어서 기록합니다.
+- 배포 후 ego lite 확인 (`evidence/fix-verification-results.json`, `evidence/fix-01-duplicate-meaning-wave.png`, `evidence/fix-02-result-stars.png`):
+  - 첫 화면 버전 `v1.32.1`, 3학년 1단원을 불러와 `짧은 항로 8개 단어`로 출항
+  - 8개 모두 첫 시도 정답, 점수 1,400점(기본·콤보 1,300점 + 별 5개×20점), **모은 별 5개** — 별 보상이 실제 플레이에서 동작함
+  - 3번째 문제 `영어 → 뜻` `hi`의 포드가 `안녕 · 멋진 · 잘 가`로 서로 다른 뜻 3개만 표시됨 (`duplicatePodsObserved: []`, 모든 8문제 `uniqueOptions: true`)
+  - 앱 예외 0, 미처리 Promise 거부 0, 실패 요청 0, Long Task 0
+- 참고: Firebase Hosting이 `index.html`에 `cache-control: max-age=3600`을 설정하므로, 배포 직전에 사이트를 열어 둔 브라우저는 최대 1시간 동안 이전 `index.html`을 캐시에서 받을 수 있습니다. 검증은 `https://talking-vocab-quiz.web.app/?qa=1321`처럼 캐시를 우회한 주소로 새 문서를 불러와 진행했습니다. 기존에 열어 둔 탭은 새로고침하면 `v1.32.1`을 받습니다.
