@@ -11,6 +11,7 @@ import {
   SignInGate,
 } from "./teacher/TeacherWorkspaceGates.jsx";
 import { TeacherBulkTab } from "./teacher/TeacherBulkTab.jsx";
+import { TeacherGameSettingsTab } from "./teacher/TeacherGameSettingsTab.jsx";
 import { TeacherLeaderboardTab } from "./teacher/TeacherLeaderboardTab.jsx";
 import { TeacherManageTab } from "./teacher/TeacherManageTab.jsx";
 import { TeacherSentenceTab } from "./teacher/TeacherSentenceTab.jsx";
@@ -35,6 +36,12 @@ const TEACHER_WORKSPACE_TABS = [
     label: "기본 관리",
     description:
       "단원 선택, 새 단어 추가, 등록된 단어 조회까지 기본 단어 세트 관리 작업을 한곳에 모았습니다.",
+  },
+  {
+    id: "games",
+    label: "게임 설정",
+    description:
+      "학년별로 학생 첫 화면에 영단어 우주 여행과 영단어 마블 진입 버튼을 보여줄지 정합니다.",
   },
   {
     id: "bulk",
@@ -86,6 +93,7 @@ export function TeacherWorkspace({
   speech,
   leaderboard,
   sentence,
+  gameSettings,
   onSelectionChange,
   onPublishedChange,
   onLoadSet,
@@ -388,6 +396,13 @@ export function TeacherWorkspace({
             profile={profile}
             gradeOptions={gradeOptions}
             leaderboard={leaderboard}
+          />
+        ) : null}
+
+        {activeTab === "games" ? (
+          <TeacherGameSettingsTab
+            gameSettings={gameSettings}
+            gradeOptions={gradeOptions}
           />
         ) : null}
 

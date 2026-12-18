@@ -75,6 +75,30 @@ Purpose:
 Teacher self-service updates cannot change `isActive`, `schoolId`, or
 `schoolName`.
 
+### `gameSettings`
+
+Document id:
+
+- grade (`3`, `4`, `5`, `6`)
+
+Document fields:
+
+- `grade`
+- `spaceVoyage` (boolean: show the `우주 여행` entry button to students)
+- `marble` (boolean: show the `영단어 마블` entry button to students)
+- `updatedBy` (active teacher Firebase Auth `uid`)
+- `updatedAt`
+
+Purpose:
+
+- let an approved curriculum admin choose, per grade, whether the student
+  home shows the `영단어 우주 여행` and `영단어 마블` entry buttons
+- missing documents fall back to both buttons visible, so existing behavior is
+  preserved without a data migration
+- reads are public for the student home; only an active teacher (`teachers/{uid}.isActive == true`)
+  can create or update a grade document, `updatedBy` must match the caller, and
+  deletes are disabled
+
 ### `vocabularySets`
 
 Document id:

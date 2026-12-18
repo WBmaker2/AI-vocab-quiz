@@ -473,6 +473,279 @@ async function run() {
         },
       },
       {
+        name: "space-voyage",
+        activity: "space-voyage",
+        action: async (page) => {
+          await page.emulateMedia({ reducedMotion: "reduce" });
+          await page
+            .getByRole("heading", { name: "어떤 단원의 단어를 싣고 떠날까요?" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const unitOne = page.getByRole("checkbox", { name: /1단원/ });
+          await unitOne.waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          if (!(await unitOne.isChecked())) {
+            throw new Error("Expected the initial unit to be preselected.");
+          }
+
+          await page.getByRole("checkbox", { name: /2단원/ }).check();
+          await page
+            .getByRole("button", { name: "2개 단원으로 항로 준비하기" })
+            .click();
+          await page
+            .getByRole("heading", { name: "여정 길이를 고르고 출항해요" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const shortCourse = page.getByRole("button", { name: /8개 단어/ });
+          await shortCourse.click();
+
+          if ((await shortCourse.getAttribute("aria-pressed")) !== "true") {
+            throw new Error("Expected the 8-word course to be selected.");
+          }
+
+          await page.getByRole("button", { name: "우주 여행 출발" }).click();
+          await page.locator(".space-target-prompt").waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+          await page.waitForFunction(
+            () => Boolean(window.__spaceScene && window.__spaceScene.waveSerial > 0),
+            null,
+            { timeout: REQUIRED_UI_TIMEOUT_MS },
+          );
+          await page.evaluate(() => {
+            window.__spaceClock.timeScale = 0.25;
+          });
+
+          await page
+            .getByRole("button", { name: "우주선 위로 이동" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page
+            .getByRole("button", { name: "우주선 아래로 이동" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+
+          const startLane = await page.evaluate(
+            () => window.__spaceScene.ship.targetLane,
+          );
+          const expectedLane = startLane > 0 ? startLane - 1 : startLane + 1;
+          await page.keyboard.press(startLane > 0 ? "ArrowUp" : "ArrowDown");
+          await page.waitForFunction(
+            (lane) => window.__spaceScene.ship.targetLane === lane,
+            expectedLane,
+            { timeout: REQUIRED_UI_TIMEOUT_MS },
+          );
+
+          await page.keyboard.press("Escape");
+          await page
+            .getByRole("heading", { name: "잠시 항해를 멈췄어요" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page.getByRole("button", { name: "계속 항해하기" }).click();
+          await page
+            .getByRole("heading", { name: "잠시 항해를 멈췄어요" })
+            .waitFor({ state: "hidden", timeout: REQUIRED_UI_TIMEOUT_MS });
+
+          await page.getByRole("button", { name: "소리 끄기" }).click();
+          await page
+            .getByRole("button", { name: "소리 켜기" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await page.getByRole("button", { name: "소리 켜기" }).click();
+          await page
+            .getByRole("button", { name: "소리 끄기" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+
+          await page.evaluate(() => {
+            window.__spaceClock.timeScale = 6;
+          });
+
+          const deadline = Date.now() + 60000;
+          let finished = false;
+
+          while (Date.now() < deadline) {
+            const state = await page.evaluate(() => {
+              if (document.querySelector(".space-result-hero")) {
+                return { done: true };
+              }
+
+              const scene = window.__spaceScene;
+
+              if (!scene) {
+                return { done: false };
+              }
+
+              const correctPod = scene.objects.find(
+                (object) => object.kind === "pod" && object.correct && !object.resolved,
+              );
+
+              return {
+                done: false,
+                lane: scene.ship.targetLane,
+                targetLane: correctPod ? correctPod.lane : null,
+              };
+            });
+
+            if (state.done) {
+              finished = true;
+              break;
+            }
+
+            if (
+              state.targetLane !== null &&
+              state.targetLane !== undefined &&
+              state.targetLane !== state.lane
+            ) {
+              await page.keyboard.press(
+                state.targetLane < state.lane ? "ArrowUp" : "ArrowDown",
+              );
+            }
+
+            await page.waitForTimeout(55);
+          }
+
+          if (!finished) {
+            throw new Error("Timed out steering through the space voyage.");
+          }
+
+          await page
+            .getByRole("heading", { name: /우주 여행 성공/ })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const reviewCount = await page.locator(".space-review-item").count();
+
+          if (reviewCount !== 8) {
+            throw new Error(`Expected 8 review words, found ${reviewCount}.`);
+          }
+
+          const firstTryCount = await page
+            .locator(".space-review-item.is-first-try")
+            .count();
+
+          if (firstTryCount !== 8) {
+            throw new Error(
+              `Expected all 8 words to be solved on the first try, found ${firstTryCount}.`,
+            );
+          }
+
+          await page.getByRole("button", { name: "같은 단원으로 다시 여행" }).click();
+          await page.locator(".space-target-prompt").waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          if ((await page.locator(".space-result-hero").count()) !== 0) {
+            throw new Error("Replaying the voyage should return to the cockpit.");
+          }
+        },
+      },
+      {
+        name: "space-visibility",
+        activity: "space-visibility",
+        action: async (page) => {
+          await page
+            .getByRole("heading", { name: "학생 활동 시작" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const labels = (
+            await page
+              .locator('section[aria-labelledby="game-activity-label"] button')
+              .allTextContents()
+          ).map((text) => text.trim());
+
+          if (
+            JSON.stringify(labels) !==
+            JSON.stringify([
+              "단어 짝 맞추기",
+              "단어 낚시",
+              "철자 완성 게임",
+              "영어 단어 타자 게임",
+              "영단어 마블",
+              "학급 빙고",
+            ])
+          ) {
+            throw new Error(
+              `Hidden game buttons should be omitted from the student home: ${JSON.stringify(labels)}`,
+            );
+          }
+
+          if ((await page.getByRole("button", { name: "우주 여행" }).count()) !== 0) {
+            throw new Error("Word Space Voyage button must be hidden when the setting is off.");
+          }
+        },
+      },
+      {
+        name: "game-settings",
+        activity: "game-settings",
+        action: async (page) => {
+          await page
+            .getByRole("heading", { name: "학생 게임 버튼 설정" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const cards = page.locator(".teacher-game-card");
+
+          if ((await cards.count()) !== 4) {
+            throw new Error("Expected game visibility cards for all 4 grades.");
+          }
+
+          const spaceToggle = page.getByRole("checkbox", {
+            name: "3학년 영단어 우주 여행 버튼 보여주기",
+          });
+          const marbleToggle = page.getByRole("checkbox", {
+            name: "3학년 영단어 마블 버튼 보여주기",
+          });
+
+          if (!(await spaceToggle.isChecked()) || !(await marbleToggle.isChecked())) {
+            throw new Error("Both game buttons should be visible by default.");
+          }
+
+          await spaceToggle.click();
+
+          if (await spaceToggle.isChecked()) {
+            throw new Error("The game visibility toggle should turn off.");
+          }
+
+          const gradeThreeCard = cards.filter({ hasText: "3학년 학생 화면" });
+          await gradeThreeCard
+            .getByText("저장 필요", { exact: true })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const saveButton = gradeThreeCard.getByRole("button", {
+            name: "3학년 설정 저장",
+          });
+
+          if (await saveButton.isDisabled()) {
+            throw new Error("Save button should be enabled for a changed grade.");
+          }
+
+          await saveButton.click();
+          await page
+            .getByText("3학년 게임 버튼 설정을 저장했습니다.")
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          await gradeThreeCard
+            .getByText("저장됨", { exact: true })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const previewText = (
+            await gradeThreeCard.locator(".teacher-game-preview-pills").innerText()
+          ).trim();
+
+          if (
+            previewText.includes("우주 여행") ||
+            !previewText.includes("영단어 마블")
+          ) {
+            throw new Error(`Unexpected game preview after saving: ${previewText}`);
+          }
+
+          const savedButton = gradeThreeCard.getByRole("button", { name: "저장 완료" });
+
+          if (!(await savedButton.isDisabled())) {
+            throw new Error("Save button should disable after saving.");
+          }
+
+          if (
+            !(await page
+              .getByRole("checkbox", { name: "4학년 영단어 우주 여행 버튼 보여주기" })
+              .isChecked())
+          ) {
+            throw new Error("Saving one grade must not change another grade.");
+          }
+        },
+      },
+      {
         name: "marble-reading-fallback",
         activity: "marble-reading",
         action: async (page) => {
@@ -1088,6 +1361,7 @@ async function run() {
               "단어 낚시",
               "철자 완성 게임",
               "영어 단어 타자 게임",
+              "우주 여행",
               "영단어 마블",
               "학급 빙고",
             ])
@@ -1098,16 +1372,18 @@ async function run() {
           }
 
           const marbleButton = page.getByRole("button", { name: "영단어 마블" });
+          const spaceButton = page.getByRole("button", { name: "우주 여행" });
           const matchingButton = page.getByRole("button", {
             name: "단어 짝 맞추기",
           });
 
           if (
             !(await marbleButton.isDisabled()) ||
+            !(await spaceButton.isDisabled()) ||
             !(await matchingButton.isDisabled())
           ) {
             throw new Error(
-              "Word Marble and Word Matching must stay disabled until a vocabulary set is loaded.",
+              "Word Marble, Word Space Voyage, and Word Matching must stay disabled until a vocabulary set is loaded.",
             );
           }
 
@@ -1115,10 +1391,11 @@ async function run() {
 
           if (
             (await marbleButton.isDisabled()) ||
+            (await spaceButton.isDisabled()) ||
             (await matchingButton.isDisabled())
           ) {
             throw new Error(
-              "Word Marble and Word Matching must be enabled after a vocabulary set is loaded.",
+              "Word Marble, Word Space Voyage, and Word Matching must be enabled after a vocabulary set is loaded.",
             );
           }
 
@@ -1159,6 +1436,19 @@ async function run() {
           await page.waitForFunction(() => window.__marbleOpened === true, null, {
             timeout: REQUIRED_UI_TIMEOUT_MS,
           });
+
+          if (!(await spaceButton.isEnabled())) {
+            throw new Error("Word Space Voyage must be clickable after vocabulary loads.");
+          }
+
+          await spaceButton.click();
+          await page.waitForFunction(
+            () => window.__spaceVoyageOpened === true,
+            null,
+            {
+              timeout: REQUIRED_UI_TIMEOUT_MS,
+            },
+          );
         },
       },
       {
@@ -1323,6 +1613,7 @@ async function run() {
           });
 
           const tabs = [
+            ["게임 설정", "학생 게임 버튼 설정"],
             ["일괄 등록", "엑셀로 단원 일괄 등록"],
             ["문장 순서", "문장 순서 맞추기 문제 등록"],
             ["학급 빙고", "학생 공개와 학급 빙고"],

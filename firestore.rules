@@ -697,6 +697,16 @@ service cloud.firestore {
         );
     }
 
+    function isActiveCurriculumAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.isActive == true;
+    }
+
+    function isGameVisibilityGrade(grade) {
+      return grade == '3' || grade == '4' || grade == '5' || grade == '6';
+    }
+
     match /schools/{schoolId} {
       allow read: if true;
       allow create: if isSignedIn()
@@ -754,6 +764,25 @@ service cloud.firestore {
           || request.resource.data.gradePublishers is map
         );
       allow delete: if isTeacherOwner(teacherId);
+    }
+
+    match /gameSettings/{grade} {
+      allow read: if true;
+      allow create, update: if isActiveCurriculumAdmin()
+        && isGameVisibilityGrade(grade)
+        && request.resource.data.keys().hasOnly([
+          'grade',
+          'spaceVoyage',
+          'marble',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && request.resource.data.grade == grade
+        && request.resource.data.spaceVoyage is bool
+        && request.resource.data.marble is bool
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt is timestamp;
+      allow delete: if false;
     }
 
     match /studentProfiles/{profileId} {

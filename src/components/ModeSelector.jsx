@@ -40,6 +40,9 @@ export function ModeSelector({
   onOpenTyping,
   onOpenBingo,
   onOpenMarble,
+  onOpenSpaceVoyage,
+  showMarble = true,
+  showSpaceVoyage = true,
 }) {
   const [matchingPanelOpen, setMatchingPanelOpen] = useState(false);
   const [sentencePanelOpen, setSentencePanelOpen] = useState(false);
@@ -392,19 +395,36 @@ export function ModeSelector({
               >
                 영어 단어 타자 게임
               </button>
-              <button
-                type="button"
-                className="ghost-button"
-                onClick={onOpenMarble}
-                disabled={!remoteConfigured || !hasVocabulary || setLoadBusy}
-                title={
-                  !hasVocabulary
-                    ? "단어 세트를 불러온 뒤 사용할 수 있어요"
-                    : undefined
-                }
-              >
-                영단어 마블
-              </button>
+              {showSpaceVoyage ? (
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={onOpenSpaceVoyage}
+                  disabled={!remoteConfigured || !hasVocabulary || setLoadBusy}
+                  title={
+                    !hasVocabulary
+                      ? "단어 세트를 불러온 뒤 사용할 수 있어요"
+                      : undefined
+                  }
+                >
+                  우주 여행
+                </button>
+              ) : null}
+              {showMarble ? (
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={onOpenMarble}
+                  disabled={!remoteConfigured || !hasVocabulary || setLoadBusy}
+                  title={
+                    !hasVocabulary
+                      ? "단어 세트를 불러온 뒤 사용할 수 있어요"
+                      : undefined
+                  }
+                >
+                  영단어 마블
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="ghost-button"
@@ -426,9 +446,9 @@ export function ModeSelector({
         {!hasVocabulary ? (
           <p className="inline-hint">
             학년과 단원을 고른 뒤 공개된 단어 세트를 먼저 불러오세요. 단어 세트를
-            불러오면 영단어 마블·단어 짝 맞추기 같은 게임 활동이 열리고, 불러온
-            학년과 단원이 두 게임의 기본 단원으로 선택됩니다. 해당 단원의 문장
-            세트와 같은 학년의 문장 단원 목록도 함께 준비됩니다.
+            불러오면 영단어 마블·영단어 우주 여행 같은 게임 활동이 열리고,
+            불러온 학년과 단원이 그 게임들의 기본 단원으로 선택됩니다. 해당
+            단원의 문장 세트와 같은 학년의 문장 단원 목록도 함께 준비됩니다.
           </p>
         ) : sentenceUnits.length === 0 &&
           !sentenceError &&

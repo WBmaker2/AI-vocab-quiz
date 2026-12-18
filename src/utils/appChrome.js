@@ -87,6 +87,12 @@ const COMPACT_LAYOUTS = {
     subtitle: "주사위를 굴려 단어 땅을 사고, 영어 문제로 복습해요.",
     focusLabel: "영단어 마블 화면",
   },
+  "space-voyage": {
+    eyebrow: "Word Space Voyage",
+    title: "영단어 우주 여행",
+    subtitle: "우주선을 위아래로 움직여 뜻에 맞는 단어 포드를 찾아 떠나요.",
+    focusLabel: "영단어 우주 여행 화면",
+  },
 };
 
 export function getAppChromeLayout(view) {

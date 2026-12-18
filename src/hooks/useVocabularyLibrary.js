@@ -11,9 +11,11 @@ import {
   upsertTeacherProfile,
 } from "../lib/firebase.js";
 import { formatAppError } from "../utils/appError.js";
+import { useStudentGameVisibility } from "./student/useStudentGameVisibility.js";
 import { useStudentSentenceLibrary } from "./student/useStudentSentenceLibrary.js";
 import { useStudentSetLoader } from "./student/useStudentSetLoader.js";
 import { useTeacherBingoPreparation } from "./teacher/useTeacherBingoPreparation.js";
+import { useTeacherGameSettings } from "./teacher/useTeacherGameSettings.js";
 import { useTeacherLeaderboards } from "./teacher/useTeacherLeaderboards.js";
 import { useTeacherSentenceManager } from "./teacher/useTeacherSentenceManager.js";
 import { useTeacherSetManager } from "./teacher/useTeacherSetManager.js";
@@ -42,6 +44,9 @@ export function useVocabularyLibrary() {
   const userId = session?.user?.uid ?? "";
   const student = useStudentSetLoader({
     formatErrorMessage: normalizeErrorMessage,
+  });
+  const studentGameVisibility = useStudentGameVisibility({
+    grade: student.selection.grade,
   });
   const teacherSet = useTeacherSetManager({
     userId,
@@ -81,6 +86,11 @@ export function useVocabularyLibrary() {
     teacherProfile,
     vocabularyCatalog: teacherSet.teacherCatalog,
     defaultGrade: teacherSet.teacherSelection.grade,
+    formatErrorMessage: normalizeErrorMessage,
+  });
+  const teacherGameSettings = useTeacherGameSettings({
+    userId,
+    enabled: Boolean(userId && teacherProfile?.isActive),
     formatErrorMessage: normalizeErrorMessage,
   });
 
@@ -356,6 +366,7 @@ export function useVocabularyLibrary() {
       leaderboard: teacherLeaderboard,
       bingo: teacherBingo,
       sentence: teacherSentence,
+      gameSettings: teacherGameSettings,
       units: teacherBingo.availableUnits,
       catalogEntry: teacherSet.catalogEntry,
       updateSelection: teacherSet.updateSelection,
@@ -375,6 +386,7 @@ export function useVocabularyLibrary() {
     },
     student: {
       ...student,
+      ...studentGameVisibility,
       loadSet: loadStudentSet,
       sentence: studentSentence,
     },

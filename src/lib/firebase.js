@@ -113,6 +113,13 @@ export {
 } from "./firebaseBingo.js";
 
 export {
+  GAME_SETTINGS_COLLECTION,
+  fetchAllGameVisibilitySettings,
+  fetchGradeGameVisibility,
+  saveGradeGameVisibility,
+} from "./firebaseGameSettings.js";
+
+export {
   saveWordMissReports,
   listWordMissReports,
   clearWordMissReports,

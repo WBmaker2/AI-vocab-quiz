@@ -53,6 +53,10 @@ const WordMarbleGame = lazyNamed(
   () => import("./components/WordMarbleGame.jsx"),
   "WordMarbleGame",
 );
+const WordSpaceVoyageGame = lazyNamed(
+  () => import("./components/WordSpaceVoyageGame.jsx"),
+  "WordSpaceVoyageGame",
+);
 const WordSpellingGame = lazyNamed(
   () => import("./components/WordSpellingGame.jsx"),
   "WordSpellingGame",
@@ -93,6 +97,7 @@ const APP_VIEWS = {
   BINGO_JOIN: "bingo-join",
   BINGO_BOARD: "bingo-board",
   MARBLE: "marble",
+  SPACE_VOYAGE: "space-voyage",
 };
 
 function formatBingoCallSource(entry) {
@@ -402,9 +407,22 @@ function App() {
             onOpenSpelling={() => navigateTo(APP_VIEWS.SPELLING)}
             onOpenTyping={() => navigateTo(APP_VIEWS.TYPING)}
             onOpenBingo={() => navigateTo(APP_VIEWS.BINGO_JOIN)}
+            showSpaceVoyage={
+              !library.student.gameVisibilityLoading &&
+              library.student.gameVisibility.spaceVoyage
+            }
+            showMarble={
+              !library.student.gameVisibilityLoading &&
+              library.student.gameVisibility.marble
+            }
             onOpenMarble={() => {
               if (hasStudentVocabulary) {
                 navigateTo(APP_VIEWS.MARBLE);
+              }
+            }}
+            onOpenSpaceVoyage={() => {
+              if (hasStudentVocabulary) {
+                navigateTo(APP_VIEWS.SPACE_VOYAGE);
               }
             }}
           />
@@ -449,6 +467,7 @@ function App() {
             canStartBingo={canStartTeacherBingo}
             leaderboard={library.teacher.leaderboard}
             sentence={library.teacher.sentence}
+            gameSettings={library.teacher.gameSettings}
             onBack={() => navigateTo(APP_VIEWS.HOME)}
           />
         ) : null}
@@ -510,6 +529,17 @@ function App() {
 
         {view === APP_VIEWS.MARBLE ? (
           <WordMarbleGame
+            initialGrade={library.student.selection?.grade}
+            initialUnit={library.student.selection?.unit}
+            remoteConfigured={library.remoteConfigured}
+            speech={speechSynthesis}
+            celebration={celebrationAudio}
+            onBack={() => navigateTo(APP_VIEWS.HOME)}
+          />
+        ) : null}
+
+        {view === APP_VIEWS.SPACE_VOYAGE ? (
+          <WordSpaceVoyageGame
             initialGrade={library.student.selection?.grade}
             initialUnit={library.student.selection?.unit}
             remoteConfigured={library.remoteConfigured}

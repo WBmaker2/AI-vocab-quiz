@@ -376,6 +376,17 @@ function createTeacherProfileDoc(overrides = {}) {
   };
 }
 
+function createGameSettingsDoc(overrides = {}) {
+  return {
+    grade: "3",
+    spaceVoyage: true,
+    marble: true,
+    updatedBy: "teacher-1",
+    updatedAt: createTimestamp(10),
+    ...overrides,
+  };
+}
+
 function createVocabularySetDoc(overrides = {}) {
   return {
     ownerUid: "teacher-1",
@@ -529,6 +540,112 @@ rulesTest(
         updatedAt: createTimestamp(2),
       }),
     );
+  },
+);
+
+rulesTest(
+  "anyone can read grade game settings but only active teachers can write them",
+  async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context);
+      await seedTeacher(context, "pending-1", { isActive: false });
+    });
+
+    const guestDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = testEnv.authenticatedContext("student-1").firestore();
+    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
+    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+
+    await assertSucceeds(getDoc(doc(studentDb, "gameSettings", "3")));
+    await assertFails(
+      setDoc(doc(guestDb, "gameSettings", "3"), createGameSettingsDoc()),
+    );
+    await assertFails(
+      setDoc(doc(studentDb, "gameSettings", "3"), createGameSettingsDoc()),
+    );
+    await assertFails(
+      setDoc(
+        doc(pendingDb, "gameSettings", "3"),
+        createGameSettingsDoc({ updatedBy: "pending-1" }),
+      ),
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(teacherDb, "gameSettings", "4"),
+        createGameSettingsDoc({
+          grade: "4",
+          spaceVoyage: false,
+          marble: true,
+        }),
+      ),
+    );
+    await assertSucceeds(getDoc(doc(studentDb, "gameSettings", "4")));
+  },
+);
+
+rulesTest(
+  "active teacher game settings writes use grades 3-6, booleans, and their own uid",
+  async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context);
+    });
+
+    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const gradeThreeRef = doc(teacherDb, "gameSettings", "3");
+
+    await assertSucceeds(setDoc(gradeThreeRef, createGameSettingsDoc()));
+    await assertSucceeds(
+      setDoc(
+        gradeThreeRef,
+        createGameSettingsDoc({
+          spaceVoyage: false,
+          marble: false,
+          updatedAt: createTimestamp(20),
+        }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(teacherDb, "gameSettings", "9"),
+        createGameSettingsDoc({ grade: "9" }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(teacherDb, "gameSettings", "4"),
+        createGameSettingsDoc({ grade: "3" }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(teacherDb, "gameSettings", "4"),
+        createGameSettingsDoc({ grade: "4", updatedBy: "teacher-2" }),
+      ),
+    );
+    await assertFails(
+      setDoc(doc(teacherDb, "gameSettings", "5"), {
+        grade: "5",
+        spaceVoyage: "true",
+        marble: false,
+        updatedBy: "teacher-1",
+        updatedAt: createTimestamp(10),
+      }),
+    );
+    await assertFails(
+      setDoc(doc(teacherDb, "gameSettings", "5"), {
+        grade: "5",
+        spaceVoyage: true,
+        updatedBy: "teacher-1",
+        updatedAt: createTimestamp(10),
+      }),
+    );
+    await assertFails(
+      setDoc(doc(teacherDb, "gameSettings", "5"), {
+        ...createGameSettingsDoc({ grade: "5" }),
+        extra: true,
+      }),
+    );
+    await assertFails(deleteDoc(gradeThreeRef));
   },
 );
 

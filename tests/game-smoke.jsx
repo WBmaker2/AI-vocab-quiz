@@ -13,12 +13,18 @@ import { WordDictationGame } from "../src/components/WordDictationGame.jsx";
 import { WordFishingGame } from "../src/components/WordFishingGame.jsx";
 import { WordMatchingGame } from "../src/components/WordMatchingGame.jsx";
 import { WordMarbleGame } from "../src/components/WordMarbleGame.jsx";
+import { WordSpaceVoyageGame } from "../src/components/WordSpaceVoyageGame.jsx";
 import { MarbleQuestionDialog } from "../src/components/marble/MarbleQuestionDialog.jsx";
 import { MarbleResult } from "../src/components/marble/MarbleResult.jsx";
+import { TeacherGameSettingsTab } from "../src/components/teacher/TeacherGameSettingsTab.jsx";
 import { WordSpellingGame } from "../src/components/WordSpellingGame.jsx";
 import { WordTypingGame } from "../src/components/WordTypingGame.jsx";
 import { WordImage } from "../src/components/WordImage.jsx";
 import { GRADE_OPTIONS, PUBLISHER_OPTIONS } from "../src/constants/vocabulary.js";
+import {
+  createDefaultGameVisibilityMap,
+  getDirtyGameVisibilityGrades,
+} from "../src/utils/gameVisibility.js";
 import { getMarbleResults } from "../src/utils/marbleEngine.js";
 
 const fishingItems = [
@@ -523,6 +529,19 @@ const teacherProps = {
   },
   canStartBingo: false,
   sentence: createFakeSentenceManager(),
+  gameSettings: {
+    saved: createDefaultGameVisibilityMap(),
+    draft: createDefaultGameVisibilityMap(),
+    dirtyGrades: [],
+    loading: false,
+    loaded: true,
+    savingGrade: "",
+    error: "",
+    status: "",
+    toggleGame() {},
+    saveGrade: async () => true,
+    reload() {},
+  },
   onSelectionChange() {},
   onPublisherChange() {},
   onPublishedChange() {},
@@ -731,8 +750,148 @@ function LandingGameGateSmoke() {
         onOpenMarble={() => {
           window.__marbleOpened = true;
         }}
+        onOpenSpaceVoyage={() => {
+          window.__spaceVoyageOpened = true;
+        }}
       />
     </div>
+  );
+}
+
+function SpaceGameVisibilitySmoke() {
+  const noop = () => {};
+
+  return (
+    <ModeSelector
+      gradeOptions={GRADE_OPTIONS}
+      remoteConfigured
+      selection={{ grade: "3", unit: "1" }}
+      units={["1", "2"]}
+      matchingUnits={[]}
+      vocabularyLoading={false}
+      matchingLoading={false}
+      initialMatchingPanelOpen={false}
+      unitsLoading={false}
+      status=""
+      error=""
+      hasVocabulary
+      currentItemCount={6}
+      sentenceUnits={[]}
+      sentenceSelectedUnits={[]}
+      sentenceLoading={false}
+      sentencePreparing={false}
+      sentenceError=""
+      showSpaceVoyage={false}
+      showMarble
+      onSelectionChange={noop}
+      onLoadSet={noop}
+      onToggleMatchingUnit={noop}
+      onSeedMatchingUnits={noop}
+      onLoadMatchingSet={async () => false}
+      onToggleSentenceUnit={noop}
+      onLoadSentenceSets={async () => false}
+      onOpenSentenceOrder={noop}
+      onOpenListening={noop}
+      onOpenSpeaking={noop}
+      onOpenDictation={noop}
+      onOpenMatching={noop}
+      onOpenFishing={noop}
+      onOpenSpelling={noop}
+      onOpenTyping={noop}
+      onOpenBingo={noop}
+      onOpenMarble={noop}
+      onOpenSpaceVoyage={noop}
+    />
+  );
+}
+
+function SpaceVoyageSmoke() {
+  if (!window.__spaceClock) {
+    window.__spaceClock = { timeScale: 1 };
+  }
+
+  const testHooks = {
+    clock: window.__spaceClock,
+    onScene: (scene) => {
+      window.__spaceScene = scene;
+    },
+    onSession: (session) => {
+      window.__spaceSession = session;
+    },
+  };
+
+  return (
+    <WordSpaceVoyageGame
+      initialGrade="3"
+      initialUnit="1"
+      remoteConfigured
+      speech={marbleSpeech}
+      celebration={celebration}
+      onBack={() => {
+        window.__spaceBacked = true;
+      }}
+      dataSource={marbleDataSource}
+      rng={marbleRng}
+      spaceTestHooks={testHooks}
+    />
+  );
+}
+
+function GameSettingsSmoke() {
+  const [saved, setSaved] = useState(createDefaultGameVisibilityMap);
+  const [draft, setDraft] = useState(createDefaultGameVisibilityMap);
+  const [status, setStatus] = useState("");
+  const [savingGrade, setSavingGrade] = useState("");
+  const dirtyGrades = getDirtyGameVisibilityGrades(saved, draft);
+
+  function toggleGame(grade, gameId) {
+    setDraft((current) => ({
+      ...current,
+      [grade]: {
+        ...current[grade],
+        [gameId]: !current[grade][gameId],
+      },
+    }));
+    setStatus("");
+  }
+
+  async function saveGrade(grade) {
+    setSavingGrade(grade);
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, 30);
+    });
+    const nextVisibility = { ...draft[grade] };
+
+    setSaved((current) => ({
+      ...current,
+      [grade]: nextVisibility,
+    }));
+    setDraft((current) => ({
+      ...current,
+      [grade]: { ...nextVisibility },
+    }));
+    setStatus(`${grade}학년 게임 버튼 설정을 저장했습니다.`);
+    setSavingGrade("");
+    return true;
+  }
+
+  return (
+    <TeacherGameSettingsTab
+      gradeOptions={GRADE_OPTIONS}
+      gameSettings={{
+        saved,
+        draft,
+        dirtyGrades,
+        loading: false,
+        loaded: true,
+        savingGrade,
+        error: "",
+        status,
+        toggleGame,
+        saveGrade,
+        reload() {},
+      }}
+    />
   );
 }
 
@@ -952,6 +1111,15 @@ function renderActivity(activity) {
           rng={marbleRng}
         />
       );
+    case "space-voyage":
+      window.__spaceScene = null;
+      window.__spaceSession = null;
+      window.__spaceBacked = false;
+      return <SpaceVoyageSmoke />;
+    case "space-visibility":
+      return <SpaceGameVisibilitySmoke />;
+    case "game-settings":
+      return <GameSettingsSmoke />;
     case "marble-reading":
       window.__marbleSpoken = [];
       window.__marbleJudged = null;
