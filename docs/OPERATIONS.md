@@ -1,7 +1,7 @@
 # 운영 기준 문서
 
-- 최종 갱신: 2026-12-19
-- 현재 버전: `v1.32.2`
+- 최종 갱신: 2026-12-21
+- 현재 버전: `v1.33.0`
 - 라이브 주소: <https://talking-vocab-quiz.web.app/>
 - Firebase 프로젝트: `talking-vocab-quiz`
 

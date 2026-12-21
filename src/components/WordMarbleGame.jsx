@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEFAULT_MARBLE_DATA_SOURCE,
   useMarbleLibrary,
@@ -38,6 +38,7 @@ import { MarbleSetup } from "./marble/MarbleSetup.jsx";
 
 const ACTIVE_OVERLAY_PHASES = new Set(["question", "purchase", "feedback"]);
 const ROLLING_FACES = [2, 4, 6, 1, 3, 5, 2, 4, 6, 1, 3, 5];
+const CASH_EFFECT_DURATION_MS = 1700;
 
 export function WordMarbleGame({
   initialGrade = "3",
@@ -67,6 +68,7 @@ export function WordMarbleGame({
   const [liveMessage, setLiveMessage] = useState("");
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [turnAnnouncement, setTurnAnnouncement] = useState(null);
+  const [cashEffects, setCashEffects] = useState([]);
   const dieButtonRef = useRef(null);
   const exitCancelButtonRef = useRef(null);
   const turnAnnouncementIdRef = useRef(0);
@@ -74,6 +76,10 @@ export function WordMarbleGame({
   const timersRef = useRef(new Map());
   const rollLockRef = useRef(false);
   const finishedCelebratedRef = useRef(false);
+  const previousCashRef = useRef(new Map());
+  const pendingCashEffectsRef = useRef([]);
+  const cashEffectTimersRef = useRef(new Map());
+  const cashEffectIdRef = useRef(0);
   const speechRef = useRef(speech);
   speechRef.current = speech;
 
@@ -84,6 +90,12 @@ export function WordMarbleGame({
       ? "launch"
       : stage;
   const setupReady = isMarbleSetupReady(players);
+  const overlayVisible = Boolean(
+    effectiveStage === "play" &&
+      gameState &&
+      !isTurnAnimating &&
+      ACTIVE_OVERLAY_PHASES.has(gamePhase),
+  );
 
   function cancelAnimations() {
     animationRunRef.current += 1;
@@ -105,10 +117,51 @@ export function WordMarbleGame({
     });
   }
 
+  function clearCashEffects() {
+    pendingCashEffectsRef.current = [];
+    cashEffectTimersRef.current.forEach((timerId) => {
+      window.clearTimeout(timerId);
+    });
+    cashEffectTimersRef.current.clear();
+    setCashEffects([]);
+  }
+
+  const showCashEffects = useCallback((effects) => {
+    if (!effects || effects.length === 0) {
+      return;
+    }
+
+    setCashEffects((current) => [...current, ...effects].slice(-8));
+    const timers = cashEffectTimersRef.current;
+
+    effects.forEach((effect) => {
+      const timerId = window.setTimeout(() => {
+        timers.delete(effect.id);
+        setCashEffects((current) =>
+          current.filter((item) => item.id !== effect.id),
+        );
+      }, CASH_EFFECT_DURATION_MS);
+      timers.set(effect.id, timerId);
+    });
+  }, []);
+
+  function seedCashTracking(nextPlayers) {
+    clearCashEffects();
+    previousCashRef.current = new Map(
+      nextPlayers.map((player) => [player.id, player.cash]),
+    );
+  }
+
+  function resetCashTracking() {
+    clearCashEffects();
+    previousCashRef.current = new Map();
+  }
+
   useEffect(() => {
     const timers = timersRef.current;
     const runRef = animationRunRef;
     const rollLock = rollLockRef;
+    const cashTimers = cashEffectTimersRef.current;
 
     return () => {
       runRef.current += 1;
@@ -118,9 +171,66 @@ export function WordMarbleGame({
         resolve(false);
       });
       timers.clear();
+      cashTimers.forEach((timerId) => {
+        window.clearTimeout(timerId);
+      });
+      cashTimers.clear();
       speechRef.current?.cancel?.();
     };
   }, []);
+
+  useEffect(() => {
+    if (!gameState) {
+      return undefined;
+    }
+
+    const previous = previousCashRef.current;
+    const next = new Map();
+    const nextEffects = [];
+
+    gameState.players.forEach((player) => {
+      next.set(player.id, player.cash);
+
+      if (previous.has(player.id)) {
+        const delta = player.cash - previous.get(player.id);
+
+        if (delta !== 0) {
+          cashEffectIdRef.current += 1;
+          nextEffects.push({
+            id: cashEffectIdRef.current,
+            playerId: player.id,
+            amount: delta,
+          });
+        }
+      }
+    });
+
+    previousCashRef.current = next;
+
+    if (nextEffects.length > 0) {
+      if (overlayVisible) {
+        pendingCashEffectsRef.current = [
+          ...pendingCashEffectsRef.current,
+          ...nextEffects,
+        ];
+      } else {
+        showCashEffects(nextEffects);
+      }
+    }
+
+    return undefined;
+  }, [gameState, overlayVisible, showCashEffects]);
+
+  useEffect(() => {
+    if (overlayVisible || pendingCashEffectsRef.current.length === 0) {
+      return undefined;
+    }
+
+    const queuedEffects = pendingCashEffectsRef.current;
+    pendingCashEffectsRef.current = [];
+    showCashEffects(queuedEffects);
+    return undefined;
+  }, [overlayVisible, showCashEffects]);
 
   useEffect(() => {
     if (
@@ -249,6 +359,7 @@ export function WordMarbleGame({
       rng,
     });
 
+    seedCashTracking(next.players);
     setGameState(next);
     setDisplayPositions(
       Object.fromEntries(next.players.map((player) => [player.id, player.position])),
@@ -286,6 +397,7 @@ export function WordMarbleGame({
 
   function handleBackToLaunch() {
     cancelAnimations();
+    resetCashTracking();
     speech?.cancel?.();
     setGameState(null);
     setDisplayPositions({});
@@ -299,6 +411,7 @@ export function WordMarbleGame({
 
   function handleChangeSettings() {
     cancelAnimations();
+    resetCashTracking();
     speech?.cancel?.();
     setTurnAnnouncement(null);
     setGameState(null);
@@ -322,6 +435,7 @@ export function WordMarbleGame({
   function handleConfirmExit() {
     setExitConfirmOpen(false);
     cancelAnimations();
+    resetCashTracking();
     speech?.cancel?.();
     onBack();
   }
@@ -565,12 +679,6 @@ export function WordMarbleGame({
   }
 
   const currentPlayer = gameState ? getMarbleCurrentPlayer(gameState) : null;
-  const overlayVisible = Boolean(
-    effectiveStage === "play" &&
-      gameState &&
-      !isTurnAnimating &&
-      ACTIVE_OVERLAY_PHASES.has(gameState.phase),
-  );
   const isFinalTurn = Boolean(
     gameState &&
       gameState.round === gameState.totalRounds &&
@@ -636,7 +744,10 @@ export function WordMarbleGame({
             onRoll={handleRoll}
             dieButtonRef={dieButtonRef}
           />
-          <MarblePlayerPanel gameState={gameState} />
+          <MarblePlayerPanel
+            gameState={gameState}
+            cashEffects={cashEffects}
+          />
         </div>
       ) : null}
 

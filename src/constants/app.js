@@ -40,6 +40,15 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.33.0",
+    date: "2026-12-21",
+    summary: [
+      "영단어 마블에서 다른 학생의 땅에 도착하면 소유 학생의 말과 색상이 들어간 큰 안내 배너로 누구의 땅인지 보여 줍니다. `문제를 맞히면 사용료 반값!` 안내도 함께 표시됩니다.",
+      "현금이 늘거나 줄면 오른쪽 플레이어 카드 위에 `+$300`, `-$600` 같은 변화량이 잠깐 떠오르며 표시됩니다.",
+      "오른쪽 플레이어 카드의 세로 길이를 줄여 가로형 모니터에서 4명이 플레이해도 플레이어 영역이 게임판보다 길어지지 않게 했습니다.",
+    ],
+  },
+  {
     version: "v1.32.2",
     date: "2026-12-19",
     summary: [

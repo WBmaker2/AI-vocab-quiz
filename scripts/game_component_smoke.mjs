@@ -795,6 +795,38 @@ async function run() {
         },
       },
       {
+        name: "marble-rent",
+        activity: "marble-rent",
+        action: async (page) => {
+          await page
+            .getByRole("heading", { name: "영어 단어의 뜻을 고르세요" })
+            .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+          const ownerBanner = page.locator(".marble-owner-banner");
+
+          await ownerBanner.waitFor({
+            state: "visible",
+            timeout: REQUIRED_UI_TIMEOUT_MS,
+          });
+
+          if (
+            !(await ownerBanner.innerText()).includes("지우의 땅") ||
+            !(await ownerBanner.innerText()).includes("Cloud Castle")
+          ) {
+            throw new Error("Expected the rent question to show the land owner clearly.");
+          }
+
+          const ownerNameSize = await page
+            .locator(".marble-owner-name")
+            .evaluate((element) => Number.parseFloat(getComputedStyle(element).fontSize));
+
+          if (!(ownerNameSize >= 24)) {
+            throw new Error(
+              `Expected the owner name to be prominently sized, got ${ownerNameSize}px.`,
+            );
+          }
+        },
+      },
+      {
         name: "marble-reading-retry",
         activity: "marble-reading-retry",
         action: async (page) => {

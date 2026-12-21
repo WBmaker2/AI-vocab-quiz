@@ -11,7 +11,11 @@ import {
   getMarbleNetWorth,
 } from "../../utils/marbleEngine.js";
 
-export function MarblePlayerPanel({ gameState }) {
+function formatCashEffect(amount) {
+  return amount > 0 ? `+${formatMarbleMoney(amount)}` : formatMarbleMoney(amount);
+}
+
+export function MarblePlayerPanel({ gameState, cashEffects = [] }) {
   const currentPlayer = getMarbleCurrentPlayer(gameState);
   const orderedPlayers = gameState.turnOrder
     .map((playerId) =>
@@ -44,6 +48,9 @@ export function MarblePlayerPanel({ gameState }) {
           const token = getMarbleToken(player.tokenId);
           const worth = getMarbleNetWorth(gameState, player.id);
           const isCurrent = player.id === currentPlayer.id;
+          const playerEffects = cashEffects.filter(
+            (effect) => effect.playerId === player.id,
+          );
 
           return (
             <li key={player.id}>
@@ -52,6 +59,18 @@ export function MarblePlayerPanel({ gameState }) {
                 style={{ "--token-color": token.color }}
                 aria-current={isCurrent ? "true" : undefined}
               >
+                {playerEffects.length > 0 ? (
+                  <div className="marble-cash-effects" aria-hidden="true">
+                    {playerEffects.map((effect) => (
+                      <span
+                        key={effect.id}
+                        className={`marble-cash-effect ${effect.amount > 0 ? "is-gain" : "is-spend"}`}
+                      >
+                        {formatCashEffect(effect.amount)}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
                 <div className="marble-player-main">
                   <span className="marble-player-token" aria-hidden="true">
                     {token.icon}

@@ -1171,6 +1171,45 @@ function renderActivity(activity) {
       window.__marbleJudged = null;
       window.__marbleRetryReturned = null;
       return <MarbleReadingRetrySmoke />;
+    case "marble-rent":
+      window.__marbleSpoken = [];
+      return (
+        <MarbleQuestionDialog
+          phase="question"
+          pending={{
+            kind: "rent",
+            spaceIndex: 13,
+            ownerId: "p2",
+            readingRetries: 0,
+            question: {
+              id: "m-rent-worried",
+              type: "en-to-ko",
+              prompt: "worried",
+              promptLabel: "영어 단어의 뜻을 고르세요",
+              options: ["슬픈", "왜", "걱정하는", "중학교"],
+              correctIndex: 2,
+              word: "worried",
+              meaning: "걱정하는",
+              exampleSentence: "She is worried.",
+              unit: "1",
+            },
+          }}
+          resolution={null}
+          currentPlayer={{ id: "p1", name: "학생 1", tokenId: "fox", cash: 10000 }}
+          players={[
+            { id: "p1", name: "학생 1", tokenId: "fox", cash: 10000 },
+            { id: "p2", name: "지우", tokenId: "panda", cash: 10000 },
+          ]}
+          speech={marbleSpeech}
+          startRewardNote={false}
+          isFinalTurn={false}
+          onChoiceAnswer={() => {}}
+          onReadingJudge={() => {}}
+          onBuy={() => {}}
+          onSkip={() => {}}
+          onNextTurn={() => {}}
+        />
+      );
     case "marble-reading-purchase":
       window.__marbleSpoken = [];
       return (

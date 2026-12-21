@@ -1,6 +1,10 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { objectParticle } from "../../utils/koreanParticle.js";
-import { formatMarbleMoney, getMarbleSpace } from "../../utils/marbleBoard.js";
+import {
+  formatMarbleMoney,
+  getMarbleSpace,
+  getMarbleToken,
+} from "../../utils/marbleBoard.js";
 import {
   getMarbleChoiceAutoSpeech,
   getMarbleEnglishExpression,
@@ -19,10 +23,10 @@ function getFocusableElements(container) {
   ).filter((element) => element.offsetParent !== null);
 }
 
-function getContextLabel({ pending, resolution, space, ownerPlayer }) {
+function getContextLabel({ pending, resolution, space }) {
   if (pending) {
     if (pending.kind === "rent") {
-      return `${space.name} · ${ownerPlayer?.name ?? "친구"}의 땅`;
+      return space.name;
     }
 
     if (pending.kind === "bonus") {
@@ -30,6 +34,10 @@ function getContextLabel({ pending, resolution, space, ownerPlayer }) {
     }
 
     return `${space.name} · 주인 없는 땅`;
+  }
+
+  if (resolution?.ownerId) {
+    return space.name;
   }
 
   if (resolution?.question) {
@@ -73,11 +81,13 @@ export function MarbleQuestionDialog({
   const ownerPlayer = pending?.ownerId
     ? players.find((player) => player.id === pending.ownerId) ?? null
     : null;
+  const feedbackOwnerPlayer = resolution?.ownerId
+    ? players.find((player) => player.id === resolution.ownerId) ?? null
+    : null;
   const contextLabel = getContextLabel({
     pending,
     resolution,
     space,
-    ownerPlayer,
   });
 
   useEffect(() => {
@@ -289,6 +299,34 @@ export function MarbleQuestionDialog({
     await speakText(text, 0.86);
   }
 
+  function renderOwnerBanner(owner, compact = false) {
+    if (!owner) {
+      return null;
+    }
+
+    const ownerToken = getMarbleToken(owner.tokenId);
+
+    return (
+      <div
+        className={`marble-owner-banner${compact ? " is-compact" : ""}`}
+        style={{ "--owner-color": ownerToken.color }}
+      >
+        <span className="marble-owner-token" aria-hidden="true">
+          {ownerToken.icon}
+        </span>
+        <div className="marble-owner-copy">
+          <span className="marble-owner-label">
+            {compact ? space.name : `${space.name}에 도착!`}
+          </span>
+          <strong className="marble-owner-name">{owner.name}의 땅</strong>
+        </div>
+        {!compact ? (
+          <span className="marble-owner-hint">문제를 맞히면 사용료 반값!</span>
+        ) : null}
+      </div>
+    );
+  }
+
   function renderQuestionPhase() {
     if (!pending || !question) {
       return null;
@@ -312,6 +350,7 @@ export function MarbleQuestionDialog({
               🚩 출발점을 지나 +$500을 받았어요.
             </p>
           ) : null}
+          {pending.kind === "rent" ? renderOwnerBanner(ownerPlayer) : null}
 
           <div
             className={`marble-prompt-card${isSentence ? " is-sentence" : " is-word"}`}
@@ -417,6 +456,7 @@ export function MarbleQuestionDialog({
             🚩 출발점을 지나 +$500을 받았어요.
           </p>
         ) : null}
+        {pending.kind === "rent" ? renderOwnerBanner(ownerPlayer) : null}
 
         <div className="marble-prompt-card is-word">
           <p
@@ -579,6 +619,7 @@ export function MarbleQuestionDialog({
             🚩 출발점을 지나 +$500을 받았어요.
           </p>
         ) : null}
+        {feedbackOwnerPlayer ? renderOwnerBanner(feedbackOwnerPlayer, true) : null}
 
         {question ? (
           <div className={`marble-review-card tone-${tone}`}>
