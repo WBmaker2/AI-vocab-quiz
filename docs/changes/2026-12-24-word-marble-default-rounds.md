@@ -20,3 +20,11 @@
 - `npm run build`: 성공
 - `npm audit --omit=dev`: 취약점 0개
 - 참고: `npm run test:activities`, `npm run test:smoke`는 이 환경에 Playwright용 브라우저 실행 파일이 설치되어 있지 않아 실행하지 못했습니다.
+
+## 배포
+
+- 커밋 `db6088e`를 `main`에 푸시하고 Firebase Hosting(`talking-vocab-quiz`)에 배포했습니다.
+- 라이브 주소: <https://talking-vocab-quiz.web.app/>
+- 라이브 확인(ego lite):
+  - 홈에 `v1.34.0` 표시 확인
+  - 3학년 3단원으로 영단어 마블 준비 후 참가자 설정에서 `20라운드`가 기본 선택(`aria-pressed="true"`)되고 `8라운드`·`12라운드`·`16라운드`는 선택되지 않은 상태임을 확인
