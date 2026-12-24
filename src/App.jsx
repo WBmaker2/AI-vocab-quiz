@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { AdminPasswordModal } from "./components/AdminPasswordModal.jsx";
 import { AppErrorBoundary } from "./components/AppErrorBoundary.jsx";
 import { BrowserSupportNotice } from "./components/BrowserSupportNotice.jsx";
 import { ModeSelector } from "./components/ModeSelector.jsx";
@@ -121,6 +122,7 @@ function App() {
   const [homeMatchingPanelOpen, setHomeMatchingPanelOpen] = useState(false);
   const [updateHistoryOpen, setUpdateHistoryOpen] = useState(false);
   const [speechHelpOpen, setSpeechHelpOpen] = useState(false);
+  const [adminAccessOpen, setAdminAccessOpen] = useState(false);
   const [bingoTeacherMode, setBingoTeacherMode] = useState("manual");
   const [bingoJoinCode, setBingoJoinCode] = useState("");
   const viewContentRef = useRef(null);
@@ -204,6 +206,11 @@ function App() {
       setHomeMatchingPanelOpen(false);
     }
     setView(nextView);
+  }
+
+  function handleAdminAccessVerified() {
+    setAdminAccessOpen(false);
+    navigateTo(APP_VIEWS.TEACHER);
   }
 
   function handleStartLearningFromSpeechHelp() {
@@ -329,13 +336,13 @@ function App() {
               <div className="hero-badges" aria-label="핵심 기능">
                 <span
                   className="hero-badge-hidden-entry"
-                  onDoubleClick={() => navigateTo(APP_VIEWS.TEACHER)}
+                  onDoubleClick={() => setAdminAccessOpen(true)}
                 >
                   TTS 듣기 퀴즈
                 </span>
                 <span
                   className="hero-badge-hidden-entry"
-                  onDoubleClick={() => navigateTo(APP_VIEWS.TEACHER)}
+                  onDoubleClick={() => setAdminAccessOpen(true)}
                 >
                   STT 말하기 연습
                 </span>
@@ -781,6 +788,12 @@ function App() {
         </AppErrorBoundary>
         </div>
       </main>
+
+      <AdminPasswordModal
+        open={adminAccessOpen}
+        onClose={() => setAdminAccessOpen(false)}
+        onVerified={handleAdminAccessVerified}
+      />
 
       <UpdateHistoryModal
         open={updateHistoryOpen}

@@ -437,44 +437,123 @@ async function run() {
       throw new Error("Landing page must not show the teacher mode card.");
     }
 
+    const adminEntryPassword = process.env.ADMIN_ENTRY_PASSWORD ?? "";
     const ttsBadge = page.getByText("TTS 듣기 퀴즈", { exact: true });
     const sttBadge = page.getByText("STT 말하기 연습", { exact: true });
+    const adminPasswordDialog = page.getByRole("dialog", {
+      name: "관리자 모드 비밀번호",
+    });
+    const teacherView = page.locator(
+      '.view-content[aria-label="학습 자료 관리 화면"]',
+    );
+
     await ttsBadge.click();
     await page.waitForTimeout(150);
 
     if ((await page.locator('.view-content[data-view="home"]').count()) !== 1) {
       throw new Error("Single click on a hero badge must not open the admin page.");
     }
+    if ((await adminPasswordDialog.count()) !== 0) {
+      throw new Error("Single click on a hero badge must not open the admin password dialog.");
+    }
 
     await ttsBadge.dblclick();
-    await assertVisible(page, "학습 자료 관리");
-    await assertHidden(page, "브라우저 안내");
-    const teacherView = page.locator(
-      '.view-content[aria-label="학습 자료 관리 화면"]',
-    );
-    await teacherView.waitFor({
+    await adminPasswordDialog.waitFor({
       state: "visible",
       timeout: REQUIRED_UI_TIMEOUT_MS,
     });
+    if ((await page.locator('.view-content[data-view="home"]').count()) !== 1) {
+      throw new Error("Double-clicking a hero badge must ask for the admin password before entering.");
+    }
     await page.waitForFunction(
-      () =>
-        document.activeElement?.getAttribute("aria-label") ===
-        "학습 자료 관리 화면",
+      () => document.activeElement?.getAttribute("type") === "password",
     );
-    await assertNoHorizontalOverflow(page, 360, 800);
-    assertNoCriticalPageDiagnostics(diagnostics, baseUrl);
-    await assertNoA11yViolations(page, "teacher-workspace");
+    await assertNoA11yViolations(page, "admin-password-dialog");
 
-    await page.getByRole("button", { name: "홈으로" }).click();
-    await page.locator('.view-content[data-view="home"]').waitFor({
+    const passwordInput = adminPasswordDialog.getByLabel("비밀번호", { exact: true });
+    const submitPasswordButton = adminPasswordDialog.getByRole("button", {
+      name: "관리자 모드 들어가기",
+    });
+
+    await submitPasswordButton.click();
+    await adminPasswordDialog.getByRole("alert").waitFor({
       state: "visible",
       timeout: REQUIRED_UI_TIMEOUT_MS,
     });
+
+    await passwordInput.fill("wrong-password");
+    await submitPasswordButton.click();
+    await adminPasswordDialog
+      .getByText("비밀번호가 올바르지 않습니다", { exact: false })
+      .waitFor({ state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS });
+    if ((await page.locator('.view-content[data-view="home"]').count()) !== 1) {
+      throw new Error("Wrong admin password must not open the admin page.");
+    }
+    if ((await passwordInput.inputValue()) !== "") {
+      throw new Error("Wrong admin password input must be cleared.");
+    }
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute("type") === "password",
+    );
+
+    await page.keyboard.press("Escape");
+    await adminPasswordDialog.waitFor({
+      state: "hidden",
+      timeout: REQUIRED_UI_TIMEOUT_MS,
+    });
+
     await sttBadge.dblclick();
-    await teacherView.waitFor({
+    await adminPasswordDialog.waitFor({
       state: "visible",
       timeout: REQUIRED_UI_TIMEOUT_MS,
     });
+
+    // 비밀번호 원문은 저장소에 두지 않으므로, 성공 경로는 환경 변수가 있을 때만 확인한다.
+    if (adminEntryPassword) {
+      await adminPasswordDialog
+        .getByLabel("비밀번호", { exact: true })
+        .fill(adminEntryPassword);
+      await adminPasswordDialog
+        .getByRole("button", { name: "관리자 모드 들어가기" })
+        .click();
+      await adminPasswordDialog.waitFor({
+        state: "hidden",
+        timeout: REQUIRED_UI_TIMEOUT_MS,
+      });
+      await assertVisible(page, "학습 자료 관리");
+      await assertHidden(page, "브라우저 안내");
+      await teacherView.waitFor({
+        state: "visible",
+        timeout: REQUIRED_UI_TIMEOUT_MS,
+      });
+      await page.waitForFunction(
+        () =>
+          document.activeElement?.getAttribute("aria-label") ===
+          "학습 자료 관리 화면",
+      );
+      await assertNoHorizontalOverflow(page, 360, 800);
+      assertNoCriticalPageDiagnostics(diagnostics, baseUrl);
+      await assertNoA11yViolations(page, "teacher-workspace");
+
+      await page.getByRole("button", { name: "홈으로" }).click();
+      await page.locator('.view-content[data-view="home"]').waitFor({
+        state: "visible",
+        timeout: REQUIRED_UI_TIMEOUT_MS,
+      });
+
+      await ttsBadge.dblclick();
+      await adminPasswordDialog.waitFor({
+        state: "visible",
+        timeout: REQUIRED_UI_TIMEOUT_MS,
+      });
+      if ((await teacherView.count()) !== 0) {
+        throw new Error("Returning home must require the admin password again.");
+      }
+    } else {
+      console.log(
+        "playwright smoke: admin password success path skipped (set ADMIN_ENTRY_PASSWORD to verify).",
+      );
+    }
 
     console.log("playwright smoke: ok");
   } finally {

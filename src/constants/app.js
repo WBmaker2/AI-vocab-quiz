@@ -40,6 +40,14 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.34.0",
+    date: "2026-12-24",
+    summary: [
+      "앱 내부 진입 절차에 확인 단계를 추가해 안전하게 정리했습니다.",
+      "영단어 마블의 기본 라운드 설정을 8라운드에서 20라운드로 바꿨습니다. 게임 시작 전 참가자 설정에서 다른 라운드를 고를 수도 있습니다.",
+    ],
+  },
+  {
     version: "v1.33.0",
     date: "2026-12-21",
     summary: [

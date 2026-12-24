@@ -6,7 +6,7 @@ export const MARBLE_SELL_RATE = 0.6;
 export const MARBLE_MIN_PLAYERS = 2;
 export const MARBLE_MAX_PLAYERS = 4;
 export const MARBLE_MAX_NAME_LENGTH = 12;
-export const MARBLE_DEFAULT_ROUNDS = 8;
+export const MARBLE_DEFAULT_ROUNDS = 20;
 export const MARBLE_ROUND_OPTIONS = [8, 12, 16, 20];
 
 export const MARBLE_TOKENS = [
