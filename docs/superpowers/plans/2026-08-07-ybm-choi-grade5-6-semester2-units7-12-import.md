@@ -9,8 +9,8 @@
 
 ## 원본
 
-- `/Users/kimhongnyeon/Library/CloudStorage/GoogleDrive-ketarou85@inaesung.es.kr/내 드라이브/2026 영어 체육전담/영어 5학년/영어5_최_2학기 단어.pdf`
-- `/Users/kimhongnyeon/Library/CloudStorage/GoogleDrive-ketarou85@inaesung.es.kr/내 드라이브/2026 영어 체육전담/영어 6학년/영어6_최_2학기 단어.pdf`
+- `~/Library/CloudStorage/GoogleDrive-<account>/내 드라이브/2026 영어 체육전담/영어 5학년/영어5_최_2학기 단어.pdf`
+- `~/Library/CloudStorage/GoogleDrive-<account>/내 드라이브/2026 영어 체육전담/영어 6학년/영어6_최_2학기 단어.pdf`
 
 PDF의 각 페이지를 이미지로 대조하고 텍스트를 추출해 단어와 뜻을 확인합니다. 원본에 있는 복합어, 구문, 괄호 설명은 가능한 한 그대로 보존합니다.
 
