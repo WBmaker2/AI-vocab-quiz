@@ -1,0 +1,41 @@
+.school-access {
+  display: grid;
+  min-height: 100vh;
+  padding: 1rem;
+  place-items: center;
+}
+
+.school-access-card {
+  width: min(28rem, 100%);
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.school-access-card h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+}
+
+.school-access-card .primary-button {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.school-account-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem 0.75rem;
+  width: min(1120px, calc(100% - 1.5rem));
+  margin: 0 auto;
+  padding-top: 0.5rem;
+  color: #3f556b;
+  font-size: 0.85rem;
+}
+
+.school-account-email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

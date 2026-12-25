@@ -10,6 +10,7 @@ import {
   createSchoolSearchRange,
   normalizeSchoolSearchName,
 } from "../utils/schoolSearch.js";
+import { SCHOOL_EMAIL_DOMAIN } from "../utils/schoolAccount.js";
 
 export const normalizeSchoolName = normalizeSchoolSearchName;
 
@@ -48,7 +49,10 @@ export async function signInWithGoogle() {
     // Ignore persistence readiness failures and attempt sign-in anyway.
   }
   const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
+  provider.setCustomParameters({
+    prompt: "select_account",
+    hd: SCHOOL_EMAIL_DOMAIN,
+  });
   await signInWithPopup(firebaseAuth, provider);
 }
 

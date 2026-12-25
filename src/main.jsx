@@ -2,12 +2,14 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import { AppErrorBoundary } from "./components/AppErrorBoundary.jsx";
+import { SchoolAccessGate } from "./components/SchoolAccessGate.jsx";
 import { initializeFirebaseAppCheck } from "./lib/firebaseAppCheck.js";
 import { initObservability } from "./lib/observability.js";
 import "./styles/global.css";
 import "./styles/wordSpelling.css";
 import "./styles/sentenceOrder.css";
 import "./styles/speechHelp.css";
+import "./styles/schoolAccess.css";
 
 void initializeFirebaseAppCheck().catch((error) => {
   if (import.meta.env.DEV) {
@@ -24,7 +26,9 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       onRetry={() => window.location.reload()}
       onHome={() => window.location.assign("/")}
     >
-      <App />
+      <SchoolAccessGate>
+        <App />
+      </SchoolAccessGate>
     </AppErrorBoundary>
   </React.StrictMode>,
 );

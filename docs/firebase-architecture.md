@@ -9,7 +9,9 @@ Use Firebase as the shared backend while keeping the product behavior:
 - admins sign in with Google, register an admin name, then wait for
   project-admin approval
 - each admin owns their own vocabulary sets and sentence sets
-- students enter directly through `grade -> unit` (no school or teacher
+- everyone, students included, signs in with a verified `@dc.es.kr` Google
+  account; Firestore rules reject every other request
+- after signing in, students enter directly through `grade -> unit` (no school or teacher
   selection) and load only published `와이비엠 최희경` vocabulary sets and
   published sentence sets
 - schools and school strings remain in legacy/admin documents only; they are
@@ -95,7 +97,7 @@ Purpose:
   home shows the `영단어 우주 여행` and `영단어 마블` entry buttons
 - missing documents fall back to both buttons visible, so existing behavior is
   preserved without a data migration
-- reads are public for the student home; only an active teacher (`teachers/{uid}.isActive == true`)
+- reads require a signed-in school account; only an active teacher (`teachers/{uid}.isActive == true`)
   can create or update a grade document, `updatedBy` must match the caller, and
   deletes are disabled
 

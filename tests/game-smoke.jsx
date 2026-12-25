@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { AppErrorBoundary } from "../src/components/AppErrorBoundary.jsx";
 import { ListeningQuiz } from "../src/components/ListeningQuiz.jsx";
 import { ModeSelector } from "../src/components/ModeSelector.jsx";
+import { SchoolAccessGate } from "../src/components/SchoolAccessGate.jsx";
 import { SentenceOrderQuiz } from "../src/components/SentenceOrderQuiz.jsx";
 import { SpeakingQuiz } from "../src/components/SpeakingQuiz.jsx";
 import { StudentBingoJoin } from "../src/components/StudentBingoJoin.jsx";
@@ -44,6 +45,33 @@ const duplicateMeaningItems = [
   { id: "item-apple", word: "apple", meaning: "사과" },
   { id: "item-banana", word: "banana", meaning: "바나나" },
 ];
+
+// 실제 Google 로그인 없이 계정 종류별 흐름을 확인하는 가짜 인증 클라이언트.
+function createFakeAuthClient() {
+  const accounts = [
+    { uid: "outsider", email: "outsider@gmail.com", emailVerified: true },
+    { uid: "student", email: "student@dc.es.kr", emailVerified: true },
+  ];
+  let listener = () => {};
+
+  return {
+    configured: true,
+    subscribe(callback) {
+      listener = callback;
+      const timer = window.setTimeout(() => callback(null), 0);
+      return () => window.clearTimeout(timer);
+    },
+    async signIn() {
+      listener(accounts.shift());
+    },
+    async signOut() {
+      window.__schoolSignOutCount = (window.__schoolSignOutCount ?? 0) + 1;
+      listener(null);
+    },
+  };
+}
+
+const fakeAuthClient = createFakeAuthClient();
 
 const speech = {
   supported: true,
@@ -1275,6 +1303,12 @@ function renderActivity(activity) {
       );
     case "bingo":
       return <BingoJoinSmoke />;
+    case "school-access":
+      return (
+        <SchoolAccessGate authClient={fakeAuthClient}>
+          <p>학습 화면</p>
+        </SchoolAccessGate>
+      );
     case "teacher":
       return <TeacherWorkspace {...teacherProps} />;
     case "fishing-duplicates":

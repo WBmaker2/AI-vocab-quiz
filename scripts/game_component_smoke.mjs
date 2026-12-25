@@ -1636,6 +1636,41 @@ async function run() {
         },
       },
       {
+        name: "school-access",
+        activity: "school-access",
+        action: async (page) => {
+          const visible = { state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS };
+          const signInButton = page.getByRole("button", {
+            name: "학교 Google 계정으로 로그인",
+          });
+          const appContent = page.getByText("학습 화면", { exact: true });
+
+          await signInButton.waitFor(visible);
+          if ((await appContent.count()) !== 0) {
+            throw new Error("Signed-out visitors must not see the app.");
+          }
+
+          await signInButton.click();
+          await page.getByRole("alert").getByText("@dc.es.kr").waitFor(visible);
+          if ((await appContent.count()) !== 0) {
+            throw new Error("Accounts outside the school must not see the app.");
+          }
+          if ((await page.evaluate(() => window.__schoolSignOutCount)) !== 1) {
+            throw new Error("Accounts outside the school must be signed out.");
+          }
+
+          await signInButton.click();
+          await appContent.waitFor(visible);
+          await page.getByText("student@dc.es.kr").waitFor(visible);
+
+          await page.getByRole("button", { name: "로그아웃" }).click();
+          await signInButton.waitFor(visible);
+          if ((await appContent.count()) !== 0) {
+            throw new Error("Signing out must hide the app.");
+          }
+        },
+      },
+      {
         name: "teacher",
         activity: "teacher",
         action: async (page) => {
