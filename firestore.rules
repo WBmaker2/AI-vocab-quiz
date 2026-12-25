@@ -2,12 +2,17 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
+    // 학교 Google 계정(@dc.es.kr)으로 로그인한 사용자만 데이터에 접근할 수 있다.
+    // 화면의 로그인 제한은 우회할 수 있으므로 모든 허용 규칙이 이 조건을 거친다.
+    // 로그인 정보나 이메일이 없으면 평가 오류가 되어 거부된다. 일부 쓰기 규칙이
+    // 요청당 1,000개 식 한도에 가까우므로 이 함수는 최대한 짧게 유지한다.
+    function isSchoolMember() {
+      return request.auth.token.email.matches('[^@]+@dc[.]es[.]kr')
+        && request.auth.token.email_verified;
     }
 
     function isTeacherOwner(uid) {
-      return isSignedIn() && request.auth.uid == uid;
+      return isSchoolMember() && request.auth.uid == uid;
     }
 
     function isPublishedSet() {
@@ -137,8 +142,8 @@ service cloud.firestore {
     }
 
     function isStudentProfileUpdateWrite(profileId) {
+      // 토큰 형식은 생성 때 검사하고, 업데이트에서는 기존 값과 같은지만 확인한다.
       return hasOnlyStudentProfileFields(request.resource.data)
-        && isStudentProfileToken(request.resource.data.profileToken)
         && isStudentProfileId(
           profileId,
           request.resource.data.schoolId,
@@ -365,7 +370,7 @@ service cloud.firestore {
     }
 
     function isTeacherForSchool(schoolId) {
-      return isSignedIn()
+      return isSchoolMember()
         && teacherDocExists(request.auth.uid)
         && teacherDoc(request.auth.uid).data.isActive == true
         && teacherDoc(request.auth.uid).data.schoolId == schoolId;
@@ -420,8 +425,8 @@ service cloud.firestore {
     }
 
     function isMatchingLeaderboardStudentWrite() {
-      return isMatchingLeaderboardDocument(request.resource.data)
-        && request.resource.data.scopeKey == request.resource.data.schoolId + "__" + request.resource.data.grade + "__" + request.resource.data.periodType + "__" + request.resource.data.periodKey;
+      return isSchoolMember()
+        && isMatchingLeaderboardDocument(request.resource.data);
     }
 
     function isMatchingLeaderboardTeacherCreate(studentKey) {
@@ -493,8 +498,8 @@ service cloud.firestore {
     }
 
     function isFishingLeaderboardStudentWrite() {
-      return isFishingLeaderboardDocument(request.resource.data)
-        && request.resource.data.scopeKey == request.resource.data.schoolId + "__" + request.resource.data.grade + "__" + request.resource.data.periodType + "__" + request.resource.data.periodKey;
+      return isSchoolMember()
+        && isFishingLeaderboardDocument(request.resource.data);
     }
 
     function isFishingLeaderboardTeacherCreate(studentKey) {
@@ -577,8 +582,8 @@ service cloud.firestore {
     }
 
     function isTypingLeaderboardStudentWrite() {
-      return isTypingLeaderboardDocument(request.resource.data)
-        && request.resource.data.scopeKey == request.resource.data.schoolId + "__" + request.resource.data.grade + "__" + request.resource.data.periodType + "__" + request.resource.data.periodKey;
+      return isSchoolMember()
+        && isTypingLeaderboardDocument(request.resource.data);
     }
 
     function isTypingLeaderboardTeacherCreate(studentKey) {
@@ -652,8 +657,8 @@ service cloud.firestore {
     }
 
     function isSpellingLeaderboardStudentWrite() {
-      return isSpellingLeaderboardDocument(request.resource.data)
-        && request.resource.data.scopeKey == request.resource.data.schoolId + "__" + request.resource.data.grade + "__" + request.resource.data.periodType + "__" + request.resource.data.periodKey;
+      return isSchoolMember()
+        && isSpellingLeaderboardDocument(request.resource.data);
     }
 
     function isSpellingLeaderboardTeacherCreate(studentKey) {
@@ -698,7 +703,7 @@ service cloud.firestore {
     }
 
     function isActiveCurriculumAdmin() {
-      return isSignedIn()
+      return isSchoolMember()
         && exists(/databases/$(database)/documents/teachers/$(request.auth.uid))
         && get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.isActive == true;
     }
@@ -708,8 +713,8 @@ service cloud.firestore {
     }
 
     match /schools/{schoolId} {
-      allow read: if true;
-      allow create: if isSignedIn()
+      allow read: if isSchoolMember();
+      allow create: if isSchoolMember()
         && request.resource.data.keys().hasOnly(['name', 'normalizedName', 'createdAt'])
         && request.resource.data.name is string
         && request.resource.data.normalizedName is string;
@@ -717,7 +722,8 @@ service cloud.firestore {
     }
 
     match /teachers/{teacherId} {
-      allow read: if resource.data.isActive == true || isTeacherOwner(teacherId);
+      allow read: if isSchoolMember()
+        && (resource.data.isActive == true || isTeacherOwner(teacherId));
       allow create: if isTeacherOwner(teacherId)
         && request.resource.data.keys().hasOnly([
           'teacherName',
@@ -767,7 +773,7 @@ service cloud.firestore {
     }
 
     match /gameSettings/{grade} {
-      allow read: if true;
+      allow read: if isSchoolMember();
       allow create, update: if isActiveCurriculumAdmin()
         && isGameVisibilityGrade(grade)
         && request.resource.data.keys().hasOnly([
@@ -786,14 +792,17 @@ service cloud.firestore {
     }
 
     match /studentProfiles/{profileId} {
-      allow get: if resource == null || isStudentProfileRead(profileId);
+      allow get: if isSchoolMember()
+        && (resource == null || isStudentProfileRead(profileId));
       allow list: if false;
 
-      allow create: if isStudentProfileWrite(profileId)
+      allow create: if isSchoolMember()
+        && isStudentProfileWrite(profileId)
         && request.resource.data.totalSessions == 1
         && isStudentProfileFirstSessionShape(request.resource.data);
 
-      allow update: if isStudentProfileUpdateWrite(profileId)
+      allow update: if isSchoolMember()
+        && isStudentProfileUpdateWrite(profileId)
         && areChangedStudentProfileSessionsValid()
         && areChangedListeningProfileBestFieldsValid()
         && areChangedSpeakingProfileBestFieldsValid()
@@ -825,9 +834,8 @@ service cloud.firestore {
     }
 
     match /vocabularySets/{setId} {
-      allow read: if isPublishedSet() || (
-        isSignedIn() && resource.data.ownerUid == request.auth.uid
-      );
+      allow read: if isSchoolMember()
+        && (isPublishedSet() || resource.data.ownerUid == request.auth.uid);
 
       allow create: if isTeacherForSchool(request.resource.data.schoolId)
         && request.resource.data.ownerUid == request.auth.uid
@@ -895,9 +903,12 @@ service cloud.firestore {
     }
 
     match /sentenceSets/{setId} {
-      allow read: if resource == null || isPublishedSet() || (
-        isSignedIn() && resource.data.ownerUid == request.auth.uid
-      );
+      allow read: if isSchoolMember()
+        && (
+          resource == null
+          || isPublishedSet()
+          || resource.data.ownerUid == request.auth.uid
+        );
 
       allow create: if isTeacherForSchool(request.resource.data.schoolId)
         && request.resource.data.ownerUid == request.auth.uid
@@ -967,7 +978,7 @@ service cloud.firestore {
       allow read, write: if false;
 
       match /entries/{studentKey} {
-        allow read: if true;
+        allow read: if isSchoolMember();
 
         allow create: if (
           isMatchingLeaderboardStudentWrite()
@@ -1002,7 +1013,7 @@ service cloud.firestore {
       allow read, write: if false;
 
       match /entries/{studentKey} {
-        allow read: if true;
+        allow read: if isSchoolMember();
 
         allow create: if (
           isFishingLeaderboardStudentWrite()
@@ -1037,7 +1048,7 @@ service cloud.firestore {
       allow read, write: if false;
 
       match /entries/{studentKey} {
-        allow read: if true;
+        allow read: if isSchoolMember();
 
         allow create: if (
           isTypingLeaderboardStudentWrite()
@@ -1048,7 +1059,8 @@ service cloud.firestore {
           && scopeKey == request.resource.data.scopeKey
         );
 
-        allow update: if isTypingLeaderboardStudentWrite()
+        allow update: if isTypingLeaderboardStudentImprovement()
+          && isTypingLeaderboardStudentWrite()
           && scopeKey == request.resource.data.scopeKey
           && studentKey == request.resource.data.studentNameNormalized
           && resource.data.scopeKey == request.resource.data.scopeKey
@@ -1057,8 +1069,7 @@ service cloud.firestore {
           && resource.data.grade == request.resource.data.grade
           && resource.data.studentNameNormalized == request.resource.data.studentNameNormalized
           && resource.data.periodType == request.resource.data.periodType
-          && resource.data.periodKey == request.resource.data.periodKey
-          && isTypingLeaderboardStudentImprovement();
+          && resource.data.periodKey == request.resource.data.periodKey;
 
         allow update: if isTypingLeaderboardTeacherUpdate(studentKey)
           && scopeKey == request.resource.data.scopeKey
@@ -1100,7 +1111,8 @@ service cloud.firestore {
 
     match /wordMissReports/{reportId} {
       allow read: if isTeacherForSchool(resource.data.schoolId);
-      allow create: if isWordMissReportDocument(request.resource.data);
+      allow create: if isSchoolMember()
+        && isWordMissReportDocument(request.resource.data);
       allow update: if false;
       allow delete: if isTeacherForSchool(resource.data.schoolId);
     }
@@ -1109,7 +1121,7 @@ service cloud.firestore {
       allow read, write: if false;
 
       match /entries/{studentKey} {
-        allow read: if true;
+        allow read: if isSchoolMember();
         allow create: if (
           isSpellingLeaderboardStudentWrite()
           && scopeKey == request.resource.data.scopeKey
@@ -1118,7 +1130,8 @@ service cloud.firestore {
           isSpellingLeaderboardTeacherCreate(studentKey)
           && scopeKey == request.resource.data.scopeKey
         );
-        allow update: if isSpellingLeaderboardStudentWrite()
+        allow update: if isSpellingLeaderboardStudentImprovement()
+          && isSpellingLeaderboardStudentWrite()
           && scopeKey == request.resource.data.scopeKey
           && studentKey == request.resource.data.studentNameNormalized
           && resource.data.scopeKey == request.resource.data.scopeKey
@@ -1127,8 +1140,7 @@ service cloud.firestore {
           && resource.data.grade == request.resource.data.grade
           && resource.data.studentNameNormalized == request.resource.data.studentNameNormalized
           && resource.data.periodType == request.resource.data.periodType
-          && resource.data.periodKey == request.resource.data.periodKey
-          && isSpellingLeaderboardStudentImprovement();
+          && resource.data.periodKey == request.resource.data.periodKey;
         allow update: if isSpellingLeaderboardTeacherUpdate(studentKey)
           && scopeKey == request.resource.data.scopeKey
           && studentKey == request.resource.data.studentNameNormalized;
@@ -1228,7 +1240,7 @@ service cloud.firestore {
     }
 
     function isBingoSessionCreate(sessionId) {
-      return isSignedIn()
+      return isSchoolMember()
         && request.resource.data.sessionCode == sessionId
         && request.resource.data.teacherUserId == request.auth.uid
         && isTeacherForSchool(request.resource.data.schoolId)
@@ -1244,7 +1256,7 @@ service cloud.firestore {
     }
 
     function isBingoSessionUpdate(sessionId) {
-      return isSignedIn()
+      return isSchoolMember()
         && bingoSessionExists(sessionId)
         && bingoSessionDoc(sessionId).data.teacherUserId == request.auth.uid
         && isTeacherForSchool(request.resource.data.schoolId)
@@ -1600,52 +1612,36 @@ service cloud.firestore {
     }
 
     function isBingoBoardCellsMatchBoardWordIds4(boardCells, boardWordIds) {
-      return boardCells[0] is map
-        && boardCells[0].wordId is string
+      return boardCells[0].wordId is string
         && boardWordIds[0] == boardCells[0].wordId
-        && boardCells[1] is map
         && boardCells[1].wordId is string
         && boardWordIds[1] == boardCells[1].wordId
-        && boardCells[2] is map
         && boardCells[2].wordId is string
         && boardWordIds[2] == boardCells[2].wordId
-        && boardCells[3] is map
         && boardCells[3].wordId is string
         && boardWordIds[3] == boardCells[3].wordId
-        && boardCells[4] is map
         && boardCells[4].wordId is string
         && boardWordIds[4] == boardCells[4].wordId
-        && boardCells[5] is map
         && boardCells[5].wordId is string
         && boardWordIds[5] == boardCells[5].wordId
-        && boardCells[6] is map
         && boardCells[6].wordId is string
         && boardWordIds[6] == boardCells[6].wordId
-        && boardCells[7] is map
         && boardCells[7].wordId is string
         && boardWordIds[7] == boardCells[7].wordId
-        && boardCells[8] is map
         && boardCells[8].wordId is string
         && boardWordIds[8] == boardCells[8].wordId
-        && boardCells[9] is map
         && boardCells[9].wordId is string
         && boardWordIds[9] == boardCells[9].wordId
-        && boardCells[10] is map
         && boardCells[10].wordId is string
         && boardWordIds[10] == boardCells[10].wordId
-        && boardCells[11] is map
         && boardCells[11].wordId is string
         && boardWordIds[11] == boardCells[11].wordId
-        && boardCells[12] is map
         && boardCells[12].wordId is string
         && boardWordIds[12] == boardCells[12].wordId
-        && boardCells[13] is map
         && boardCells[13].wordId is string
         && boardWordIds[13] == boardCells[13].wordId
-        && boardCells[14] is map
         && boardCells[14].wordId is string
         && boardWordIds[14] == boardCells[14].wordId
-        && boardCells[15] is map
         && boardCells[15].wordId is string
         && boardWordIds[15] == boardCells[15].wordId;
     }
@@ -2139,17 +2135,17 @@ service cloud.firestore {
     }
 
     match /bingoSessions/{sessionId} {
-      allow get: if true;
+      allow get: if isSchoolMember();
       allow list: if false;
       allow create: if isBingoSessionCreate(sessionId);
       allow update: if isBingoSessionUpdate(sessionId);
       allow delete: if false;
 
       match /players/{playerId} {
-        allow get: if true;
-        allow list: if bingoSessionExists(sessionId);
-        allow create: if isBingoPlayerCreate(sessionId, playerId);
-        allow update: if isBingoPlayerUpdate(sessionId, playerId);
+        allow get: if isSchoolMember();
+        allow list: if isSchoolMember() && bingoSessionExists(sessionId);
+        allow create: if isSchoolMember() && isBingoPlayerCreate(sessionId, playerId);
+        allow update: if isSchoolMember() && isBingoPlayerUpdate(sessionId, playerId);
         allow delete: if false;
       }
     }

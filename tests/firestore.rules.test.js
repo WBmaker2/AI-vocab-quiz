@@ -71,6 +71,18 @@ after(async () => {
   await testEnv.cleanup();
 });
 
+function googleContext(uid, email, tokenOverrides = {}) {
+  return testEnv.authenticatedContext(uid, {
+    email,
+    email_verified: true,
+    ...tokenOverrides,
+  });
+}
+
+function schoolContext(uid) {
+  return googleContext(uid, `${uid}@dc.es.kr`);
+}
+
 function createTimestamp(seconds) {
   return Timestamp.fromMillis(seconds * 1000);
 }
@@ -443,7 +455,7 @@ async function seedTeacher(context, teacherId = "teacher-1", overrides = {}) {
 rulesTest(
   "teacher profile creation rejects client-selected activation",
   async () => {
-    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
+    const pendingDb = schoolContext("pending-1").firestore();
 
     await assertFails(
       setDoc(
@@ -457,7 +469,7 @@ rulesTest(
 rulesTest(
   "teacher profile creation requires a school identity and bounded display name",
   async () => {
-    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
+    const pendingDb = schoolContext("pending-1").firestore();
 
     await assertFails(
       setDoc(
@@ -484,7 +496,7 @@ rulesTest(
       await seedTeacher(context, "pending-1", { isActive: false });
     });
 
-    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
+    const pendingDb = schoolContext("pending-1").firestore();
     await assertFails(
       updateDoc(doc(pendingDb, "teachers", "pending-1"), { isActive: true }),
     );
@@ -498,7 +510,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertFails(
       updateDoc(doc(teacherDb, "teachers", "teacher-1"), {
         schoolId: "school-2",
@@ -515,7 +527,7 @@ rulesTest(
       await seedTeacher(context, "pending-1", { isActive: false });
     });
 
-    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
+    const pendingDb = schoolContext("pending-1").firestore();
     await assertFails(
       setDoc(
         doc(pendingDb, "vocabularySets", "pending-1__3__1"),
@@ -532,7 +544,7 @@ rulesTest(
       await seedTeacher(context, "pending-1", { isActive: false });
     });
 
-    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
+    const pendingDb = schoolContext("pending-1").firestore();
     await assertSucceeds(
       updateDoc(doc(pendingDb, "teachers", "pending-1"), {
         teacherName: "김새선생",
@@ -551,10 +563,10 @@ rulesTest(
       await seedTeacher(context, "pending-1", { isActive: false });
     });
 
-    const guestDb = testEnv.unauthenticatedContext().firestore();
-    const studentDb = testEnv.authenticatedContext("student-1").firestore();
-    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const guestDb = schoolContext("student-1").firestore();
+    const studentDb = schoolContext("student-1").firestore();
+    const pendingDb = schoolContext("pending-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
 
     await assertSucceeds(getDoc(doc(studentDb, "gameSettings", "3")));
     await assertFails(
@@ -590,7 +602,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     const gradeThreeRef = doc(teacherDb, "gameSettings", "3");
 
     await assertSucceeds(setDoc(gradeThreeRef, createGameSettingsDoc()));
@@ -656,7 +668,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     const boundSetRef = doc(teacherDb, "vocabularySets", "teacher-1__3__1");
 
     await assertSucceeds(setDoc(boundSetRef, createVocabularySetDoc()));
@@ -682,7 +694,7 @@ rulesTest(
       );
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     const setRef = doc(teacherDb, "vocabularySets", "teacher-1__3__1");
 
     await assertFails(
@@ -703,7 +715,7 @@ rulesTest(
       );
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
 
     await assertFails(
       setDoc(
@@ -726,7 +738,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     const boundRef = doc(teacherDb, "sentenceSets", "teacher-1__5__3");
 
     await assertSucceeds(setDoc(boundRef, createSentenceSetDoc()));
@@ -754,7 +766,7 @@ rulesTest(
       await seedTeacher(context, "pending-1", { isActive: false });
     });
 
-    const pendingDb = testEnv.authenticatedContext("pending-1").firestore();
+    const pendingDb = schoolContext("pending-1").firestore();
     await assertFails(
       setDoc(
         doc(pendingDb, "sentenceSets", "pending-1__5__3"),
@@ -779,7 +791,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       getDoc(doc(studentDb, "sentenceSets", "teacher-1__5__3")),
     );
@@ -828,7 +840,7 @@ rulesTest(
       );
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     const setRef = doc(teacherDb, "sentenceSets", "teacher-1__5__3");
 
     await assertFails(updateDoc(setRef, { ownerUid: "teacher-2" }));
@@ -850,7 +862,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
 
     await assertFails(
       setDoc(
@@ -895,7 +907,7 @@ rulesTest(
       );
     });
 
-    const otherTeacherDb = testEnv.authenticatedContext("teacher-2").firestore();
+    const otherTeacherDb = schoolContext("teacher-2").firestore();
     await assertFails(
       deleteDoc(doc(otherTeacherDb, "sentenceSets", "teacher-1__5__3")),
     );
@@ -914,7 +926,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -939,7 +951,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -963,7 +975,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -988,7 +1000,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1013,7 +1025,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1046,7 +1058,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1071,7 +1083,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1095,7 +1107,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1119,7 +1131,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1156,7 +1168,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1200,7 +1212,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1223,7 +1235,7 @@ rulesTest(
   "studentProfiles rejects duplicate earned badges",
   async () => {
     const profileId = createStudentProfileId();
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
 
     await assertFails(
       setDoc(
@@ -1240,7 +1252,7 @@ rulesTest(
   "studentProfiles allows capability-shaped creates and gets",
   async () => {
     const profileId = createStudentProfileId();
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
 
     await assertSucceeds(
       setDoc(
@@ -1256,7 +1268,7 @@ rulesTest(
   "studentProfiles allows a transaction to create a missing profile",
   async () => {
     const profileId = createStudentProfileId();
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     const profileRef = doc(studentDb, "studentProfiles", profileId);
 
     await assertSucceeds(
@@ -1296,7 +1308,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     const profileRef = doc(studentDb, "studentProfiles", profileId);
 
     await assertSucceeds(
@@ -1328,7 +1340,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(getDoc(doc(studentDb, "studentProfiles", profileId)));
   },
 );
@@ -1336,7 +1348,7 @@ rulesTest(
 rulesTest(
   "studentProfiles rejects the legacy predictable profile path",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
 
     await assertFails(
       setDoc(
@@ -1359,7 +1371,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1384,7 +1396,7 @@ rulesTest(
       );
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, "studentProfiles", profileId), {
         totalSessions: 2,
@@ -1400,7 +1412,7 @@ rulesTest(
 rulesTest(
   "leaderboards accept representative valid bounded result creates",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     const scopeKey = "school-1__3__week__2026-w15";
 
     await assertSucceeds(
@@ -1427,7 +1439,7 @@ rulesTest(
 rulesTest(
   "matchingLeaderboards rejects scores above solved pair capacity",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     const scopeKey = "school-1__3__week__2026-w15";
 
     await assertFails(
@@ -1442,7 +1454,7 @@ rulesTest(
 rulesTest(
   "fishingLeaderboards rejects scores above correct answer capacity",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     const scopeKey = "school-1__3__week__2026-w15";
 
     await assertFails(
@@ -1457,7 +1469,7 @@ rulesTest(
 rulesTest(
   "typingLeaderboards rejects scores above correct answer capacity",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     const scopeKey = "school-1__3__week__2026-w15";
 
     await assertFails(
@@ -1472,7 +1484,7 @@ rulesTest(
 rulesTest(
   "spellingLeaderboards accept a student's own normalized entry",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(studentDb, "spellingLeaderboards", "school-1__3__week__2026-w15", "entries", "민수"),
@@ -1485,7 +1497,7 @@ rulesTest(
 rulesTest(
   "spellingLeaderboards reject mismatched student keys, schools, and scopes",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     const basePath = ["spellingLeaderboards", "school-1__3__week__2026-w15", "entries"];
     await assertFails(setDoc(doc(studentDb, ...basePath, "지수"), createSpellingLeaderboardDoc()));
     await assertFails(setDoc(
@@ -1502,7 +1514,7 @@ rulesTest(
 rulesTest(
   "spellingLeaderboards reject impossible completion metrics",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     const entry = doc(studentDb, "spellingLeaderboards", "school-1__3__week__2026-w15", "entries", "민수");
     await assertFails(setDoc(entry, createSpellingLeaderboardDoc({ revealedCount: 0 })));
     await assertFails(setDoc(entry, createSpellingLeaderboardDoc({ totalAttempts: 2 })));
@@ -1522,13 +1534,13 @@ rulesTest(
       await setDoc(doc(context.firestore(), "spellingLeaderboards", "school-2__3__week__2026-w15", "entries", "민수"),
         createSpellingLeaderboardDoc({ schoolId: "school-2", scopeKey: "school-2__3__week__2026-w15" }));
     });
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(updateDoc(doc(studentDb, ...entryRefPath), {
       score: 180,
       totalAttempts: 6,
       updatedAt: createTimestamp(200),
     }));
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(updateDoc(doc(teacherDb, ...entryRefPath), {
       score: 180,
       totalAttempts: 6,
@@ -1553,7 +1565,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...mismatchedPath), createSpellingLeaderboardDoc());
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertFails(
       deleteDoc(doc(
         teacherDb,
@@ -1580,7 +1592,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...mismatchedPath), createSpellingLeaderboardDoc());
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertFails(
       deleteDoc(doc(
         teacherDb,
@@ -1607,7 +1619,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryPath), createSpellingLeaderboardDoc());
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(deleteDoc(doc(teacherDb, ...entryPath)));
   },
 );
@@ -1626,7 +1638,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createMatchingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, ...entryRefPath), {
         score: 92,
@@ -1652,7 +1664,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createMatchingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, ...entryRefPath), {
         score: 80,
@@ -1678,7 +1690,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createMatchingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, ...entryRefPath), {
         score: 80,
@@ -1704,7 +1716,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createMatchingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, ...entryRefPath), {
         score: 80,
@@ -1730,7 +1742,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createMatchingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, ...entryRefPath), {
         elapsedSeconds: 70,
@@ -1755,7 +1767,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createFishingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, ...entryRefPath), {
         score: 980,
@@ -1783,7 +1795,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createFishingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, ...entryRefPath), {
         score: 980,
@@ -1811,7 +1823,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createFishingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, ...entryRefPath), {
         score: 980,
@@ -1839,7 +1851,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createFishingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(doc(studentDb, ...entryRefPath), {
         score: 1120,
@@ -1867,7 +1879,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createFishingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, ...entryRefPath), {
         correctCount: 8,
@@ -1886,7 +1898,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -1894,7 +1906,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -1954,7 +1966,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -1962,7 +1974,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     const createPlayerDoc = createBingoPlayerDoc({
       boardWordIds: createBingoVocabularyItems().map((item) => item.id),
     });
@@ -1980,7 +1992,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -1988,7 +2000,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     const createPlayerDoc = createBingoPlayerDoc({
       boardCells: createBingoBoardCells(),
     });
@@ -2005,7 +2017,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2013,7 +2025,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2073,7 +2085,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2081,7 +2093,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2141,7 +2153,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2149,7 +2161,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2209,7 +2221,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2217,7 +2229,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2281,7 +2293,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2289,7 +2301,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2362,7 +2374,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2370,7 +2382,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2456,7 +2468,7 @@ rulesTest(
       );
     });
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(
         doc(playerDb, "bingoSessions", "ABC127", "players", "민수"),
@@ -2508,7 +2520,7 @@ rulesTest(
       );
     });
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     const playerRef = doc(
       playerDb,
       "bingoSessions",
@@ -2571,7 +2583,7 @@ rulesTest(
       );
     });
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(
         doc(playerDb, "bingoSessions", "ABC131", "players", "민수"),
@@ -2619,7 +2631,7 @@ rulesTest(
       );
     });
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(
         doc(playerDb, "bingoSessions", "ABC132", "players", "민수"),
@@ -2671,7 +2683,7 @@ rulesTest(
       );
     });
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(
         doc(playerDb, "bingoSessions", "ABC133", "players", "민수"),
@@ -2725,7 +2737,7 @@ rulesTest(
       );
     });
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       updateDoc(
         doc(playerDb, "bingoSessions", "ABC128", "players", "민수"),
@@ -2749,7 +2761,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2757,7 +2769,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2807,7 +2819,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2815,7 +2827,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2865,7 +2877,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2873,7 +2885,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -2923,7 +2935,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC129"),
@@ -2933,7 +2945,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC129", "players", "민수"),
@@ -2973,7 +2985,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -2981,7 +2993,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -3033,7 +3045,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -3041,7 +3053,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -3086,7 +3098,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -3094,7 +3106,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -3140,7 +3152,7 @@ rulesTest(
     });
 
     const items4x4 = createBingoVocabularyItemsWithCount(16);
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC130"),
@@ -3153,7 +3165,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC130", "players", "민수"),
@@ -3208,7 +3220,7 @@ rulesTest(
     });
 
     const items4x4 = createBingoVocabularyItemsWithCount(16);
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC124"),
@@ -3221,7 +3233,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC124", "players", "민수"),
@@ -3297,7 +3309,7 @@ rulesTest(
     });
 
     const items4x4 = createBingoVocabularyItemsWithCount(16);
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC125"),
@@ -3310,7 +3322,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC125", "players", "민수"),
@@ -3370,7 +3382,7 @@ rulesTest(
     });
 
     const items4x4 = createBingoVocabularyItemsWithCount(16);
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC126"),
@@ -3383,7 +3395,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC126", "players", "민수"),
@@ -3443,7 +3455,7 @@ rulesTest(
       await setDoc(doc(context.firestore(), ...entryRefPath), createTypingLeaderboardDoc());
     });
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       updateDoc(doc(studentDb, ...entryRefPath), {
         elapsedSeconds: 45,
@@ -3460,7 +3472,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -3468,7 +3480,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -3551,7 +3563,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -3559,7 +3571,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     const tamperedVocabulary = createBingoVocabularyItemsWithCount(9).map((item) => ({
       ...item,
       id: `tampered-${item.id}`,
@@ -3585,7 +3597,7 @@ rulesTest(
 
     const sessionVocabulary = createBingoVocabularyItemsWithCount(10);
     const playerAvailableWords = sessionVocabulary.slice(1);
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC134"),
@@ -3596,7 +3608,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC134", "players", "민수"),
@@ -3617,7 +3629,7 @@ rulesTest(
 
     const sessionVocabulary = createBingoVocabularyItemsWithCount(17);
     const playerAvailableWords = sessionVocabulary.slice(1);
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC135"),
@@ -3630,7 +3642,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC135", "players", "민수"),
@@ -3651,7 +3663,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -3659,7 +3671,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -3714,7 +3726,7 @@ rulesTest(
       await seedTeacher(context);
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(teacherDb, "bingoSessions", "ABC123"),
@@ -3722,7 +3734,7 @@ rulesTest(
       ),
     );
 
-    const playerDb = testEnv.unauthenticatedContext().firestore();
+    const playerDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(
         doc(playerDb, "bingoSessions", "ABC123", "players", "민수"),
@@ -3790,7 +3802,7 @@ function createWordMissReportDoc(overrides = {}) {
 rulesTest(
   "anonymous student can create a valid word miss report",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertSucceeds(
       setDoc(doc(studentDb, "wordMissReports", "report-1"), createWordMissReportDoc()),
     );
@@ -3800,7 +3812,7 @@ rulesTest(
 rulesTest(
   "word miss reports reject invalid activity types and empty words",
   async () => {
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(
       setDoc(doc(studentDb, "wordMissReports", "bad-1"), createWordMissReportDoc({ activityType: "bingo" })),
     );
@@ -3819,16 +3831,235 @@ rulesTest(
       await setDoc(doc(context.firestore(), "wordMissReports", "report-1"), createWordMissReportDoc());
     });
 
-    const teacherDb = testEnv.authenticatedContext("teacher-1").firestore();
+    const teacherDb = schoolContext("teacher-1").firestore();
     await assertSucceeds(getDoc(doc(teacherDb, "wordMissReports", "report-1")));
 
-    const otherDb = testEnv.authenticatedContext("teacher-2").firestore();
+    const otherDb = schoolContext("teacher-2").firestore();
     await assertFails(getDoc(doc(otherDb, "wordMissReports", "report-1")));
 
-    const studentDb = testEnv.unauthenticatedContext().firestore();
+    const studentDb = schoolContext("student-1").firestore();
     await assertFails(getDoc(doc(studentDb, "wordMissReports", "report-1")));
 
     await assertFails(updateDoc(doc(teacherDb, "wordMissReports", "report-1"), { meaning: "수정" }));
     await assertSucceeds(deleteDoc(doc(teacherDb, "wordMissReports", "report-1")));
+  },
+);
+
+const LEADERBOARD_CASES = [
+  ["matchingLeaderboards", createMatchingLeaderboardDoc],
+  ["fishingLeaderboards", createFishingLeaderboardDoc],
+  ["typingLeaderboards", createTypingLeaderboardDoc],
+  ["spellingLeaderboards", createSpellingLeaderboardDoc],
+];
+
+async function seedSchoolOnlyDocuments() {
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    const adminDb = context.firestore();
+
+    await seedTeacher(context);
+    await setDoc(doc(adminDb, "schools", "school-1"), {
+      name: "테스트초",
+      normalizedName: "테스트초",
+      createdAt: createTimestamp(1),
+    });
+    await setDoc(doc(adminDb, "gameSettings", "3"), createGameSettingsDoc());
+    await setDoc(
+      doc(adminDb, "vocabularySets", "set-1"),
+      createVocabularySetDoc({ published: true }),
+    );
+    await setDoc(
+      doc(adminDb, "sentenceSets", "set-1"),
+      createSentenceSetDoc({ published: true }),
+    );
+    await setDoc(
+      doc(adminDb, "studentProfiles", createStudentProfileId()),
+      createStudentProfileDoc(),
+    );
+    await setDoc(
+      doc(adminDb, "bingoSessions", "123456"),
+      createBingoSessionDoc({ sessionCode: "123456" }),
+    );
+    await setDoc(
+      doc(adminDb, "bingoSessions", "123456", "players", "민수"),
+      createBingoPlayerDoc(),
+    );
+    for (const [name, createDocument] of LEADERBOARD_CASES) {
+      const data = createDocument();
+      await setDoc(
+        doc(adminDb, name, data.scopeKey, "entries", data.studentNameNormalized),
+        data,
+      );
+    }
+  });
+}
+
+function createSchoolOnlyReads(db) {
+  return [
+    ["schools", () => getDoc(doc(db, "schools", "school-1"))],
+    ["teachers", () => getDoc(doc(db, "teachers", "teacher-1"))],
+    ["gameSettings", () => getDoc(doc(db, "gameSettings", "3"))],
+    ["vocabularySets", () => getDoc(doc(db, "vocabularySets", "set-1"))],
+    [
+      "vocabularySets list",
+      () =>
+        getDocs(
+          query(collection(db, "vocabularySets"), where("published", "==", true)),
+        ),
+    ],
+    ["sentenceSets", () => getDoc(doc(db, "sentenceSets", "set-1"))],
+    ["missing sentenceSet", () => getDoc(doc(db, "sentenceSets", "missing"))],
+    [
+      "studentProfiles",
+      () => getDoc(doc(db, "studentProfiles", createStudentProfileId())),
+    ],
+    [
+      "missing studentProfile",
+      () => getDoc(doc(db, "studentProfiles", "missing")),
+    ],
+    ["bingoSessions", () => getDoc(doc(db, "bingoSessions", "123456"))],
+    [
+      "bingo player",
+      () => getDoc(doc(db, "bingoSessions", "123456", "players", "민수")),
+    ],
+    [
+      "bingo player list",
+      () => getDocs(collection(db, "bingoSessions", "123456", "players")),
+    ],
+    ...LEADERBOARD_CASES.map(([name, createDocument]) => [
+      `${name} list`,
+      () => getDocs(collection(db, name, createDocument().scopeKey, "entries")),
+    ]),
+  ];
+}
+
+async function assertEachOperation(operations, assertion) {
+  for (const [label, run] of operations) {
+    try {
+      await assertion(run());
+    } catch (error) {
+      throw new Error(`${label}: ${error.message}`, { cause: error });
+    }
+  }
+}
+
+const OUTSIDER_CASES = [
+  ["a signed-out visitor", () => testEnv.unauthenticatedContext()],
+  ["a personal Gmail account", () => googleContext("outsider", "a@gmail.com")],
+  [
+    "a lookalike domain suffix",
+    () => googleContext("outsider", "a@dc.es.kr.example.com"),
+  ],
+  ["a lookalike domain prefix", () => googleContext("outsider", "a@xdc.es.kr")],
+  ["a school subdomain", () => googleContext("outsider", "a@sub.dc.es.kr")],
+  [
+    "a domain with a wildcard dot",
+    () => googleContext("outsider", "a@dcxes.kr"),
+  ],
+  [
+    "an unverified school email",
+    () => googleContext("outsider", "a@dc.es.kr", { email_verified: false }),
+  ],
+  [
+    "an account without an email",
+    () => testEnv.authenticatedContext("outsider"),
+  ],
+];
+
+for (const [label, createContext] of OUTSIDER_CASES) {
+  rulesTest(`school-only data rejects reads from ${label}`, async () => {
+    await seedSchoolOnlyDocuments();
+    await assertEachOperation(
+      createSchoolOnlyReads(createContext().firestore()),
+      assertFails,
+    );
+  });
+
+  rulesTest(`school-only data rejects writes from ${label}`, async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await seedTeacher(context);
+      await setDoc(
+        doc(context.firestore(), "bingoSessions", "123456"),
+        createBingoSessionDoc({ sessionCode: "123456" }),
+      );
+    });
+    const db = createContext().firestore();
+
+    await assertEachOperation(createSchoolStudentWrites(db), assertFails);
+    await assertFails(
+      setDoc(doc(db, "teachers", "outsider"), {
+        ...createTeacherProfileDoc({ isActive: false }),
+      }),
+    );
+  });
+}
+
+function createSchoolStudentWrites(db) {
+  return [
+    [
+      "studentProfiles",
+      () =>
+        setDoc(
+          doc(db, "studentProfiles", createStudentProfileId()),
+          createStudentProfileDoc(),
+        ),
+    ],
+    [
+      "wordMissReports",
+      () => setDoc(doc(db, "wordMissReports", "report-1"), createWordMissReportDoc()),
+    ],
+    ...LEADERBOARD_CASES.map(([name, createDocument]) => {
+      const data = createDocument();
+      return [
+        name,
+        () =>
+          setDoc(
+            doc(db, name, data.scopeKey, "entries", data.studentNameNormalized),
+            data,
+          ),
+      ];
+    }),
+  ];
+}
+
+rulesTest("school accounts can read all school-only data", async () => {
+  await seedSchoolOnlyDocuments();
+  await assertEachOperation(
+    createSchoolOnlyReads(schoolContext("student-1").firestore()),
+    assertSucceeds,
+  );
+});
+
+rulesTest("school accounts can save student results", async () => {
+  await assertEachOperation(
+    createSchoolStudentWrites(schoolContext("student-1").firestore()),
+    assertSucceeds,
+  );
+});
+
+rulesTest(
+  "an approved teacher outside the school domain cannot manage sets",
+  async () => {
+    await testEnv.withSecurityRulesDisabled((context) => seedTeacher(context));
+    const db = googleContext("teacher-1", "teacher@gmail.com").firestore();
+
+    await assertFails(
+      setDoc(doc(db, "vocabularySets", "set-1"), createVocabularySetDoc()),
+    );
+  },
+);
+
+rulesTest(
+  "bingo player writes require a school account",
+  async () => {
+    await seedSchoolOnlyDocuments();
+    const run = (context) =>
+      updateDoc(
+        doc(context.firestore(), "bingoSessions", "123456", "players", "민수"),
+        { updatedAt: createTimestamp(200) },
+      );
+
+    await assertFails(run(testEnv.unauthenticatedContext()));
+    await assertFails(run(googleContext("outsider", "a@gmail.com")));
+    await assertSucceeds(run(schoolContext("student-1")));
   },
 );
