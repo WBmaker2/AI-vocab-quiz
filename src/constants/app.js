@@ -40,6 +40,14 @@ const assertAppUpdatesOrdered = (updates) => {
 // package.json is release metadata for tooling and is not read by the UI.
 export const APP_UPDATES = [
   {
+    version: "v1.36.0",
+    date: "2026-12-26",
+    summary: [
+      "한 번 로그인한 기기에서는 Google 창을 거치지 않고 '이 계정으로 계속하기' 버튼만 눌러 다시 들어올 수 있습니다.",
+      "함께 쓰는 기기에서 앞사람 계정이 보이면 '다른 계정으로 로그인'을 눌러 주세요. 로그아웃하면 이 기기에 남은 로그인 정보가 지워집니다.",
+    ],
+  },
+  {
     version: "v1.35.0",
     date: "2026-12-25",
     summary: [

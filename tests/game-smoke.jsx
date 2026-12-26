@@ -62,7 +62,9 @@ function createFakeAuthClient() {
       return () => window.clearTimeout(timer);
     },
     async signIn() {
-      listener(accounts.shift());
+      const account = accounts.shift();
+      listener(account);
+      return account;
     },
     async signOut() {
       window.__schoolSignOutCount = (window.__schoolSignOutCount ?? 0) + 1;
@@ -72,6 +74,37 @@ function createFakeAuthClient() {
 }
 
 const fakeAuthClient = createFakeAuthClient();
+
+// 앞사람의 로그인이 기기에 남아 있는 상황을 만드는 가짜 인증 클라이언트.
+function createReturningAuthClient() {
+  const previous = { uid: "previous", email: "previous@dc.es.kr", emailVerified: true };
+  const next = { uid: "next", email: "next@dc.es.kr", emailVerified: true };
+  let cancelNextSignIn = true;
+  let listener = () => {};
+
+  return {
+    configured: true,
+    subscribe(callback) {
+      listener = callback;
+      const timer = window.setTimeout(() => callback(previous), 0);
+      return () => window.clearTimeout(timer);
+    },
+    async signIn() {
+      if (cancelNextSignIn) {
+        cancelNextSignIn = false;
+        throw Object.assign(new Error("closed"), { code: "auth/popup-closed-by-user" });
+      }
+
+      listener(next);
+      return next;
+    },
+    async signOut() {
+      listener(null);
+    },
+  };
+}
+
+const returningAuthClient = createReturningAuthClient();
 
 const speech = {
   supported: true,
@@ -1306,6 +1339,12 @@ function renderActivity(activity) {
     case "school-access":
       return (
         <SchoolAccessGate authClient={fakeAuthClient}>
+          <p>학습 화면</p>
+        </SchoolAccessGate>
+      );
+    case "school-return":
+      return (
+        <SchoolAccessGate authClient={returningAuthClient}>
           <p>학습 화면</p>
         </SchoolAccessGate>
       );

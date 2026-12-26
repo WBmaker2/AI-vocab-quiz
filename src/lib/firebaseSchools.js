@@ -53,7 +53,8 @@ export async function signInWithGoogle() {
     prompt: "select_account",
     hd: SCHOOL_EMAIL_DOMAIN,
   });
-  await signInWithPopup(firebaseAuth, provider);
+  const { user } = await signInWithPopup(firebaseAuth, provider);
+  return user;
 }
 
 export async function signOutCurrentUser() {

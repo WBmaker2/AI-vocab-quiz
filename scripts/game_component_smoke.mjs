@@ -1671,6 +1671,56 @@ async function run() {
         },
       },
       {
+        name: "school-return",
+        activity: "school-return",
+        action: async (page) => {
+          const visible = { state: "visible", timeout: REQUIRED_UI_TIMEOUT_MS };
+          const continueButton = page.getByRole("button", {
+            name: "이 계정으로 계속하기",
+          });
+          const switchButton = page.getByRole("button", {
+            name: "다른 계정으로 로그인",
+          });
+          const appContent = page.getByText("학습 화면", { exact: true });
+
+          await continueButton.waitFor(visible);
+          await page.getByText("previous@dc.es.kr").waitFor(visible);
+          if ((await appContent.count()) !== 0) {
+            throw new Error("A remembered account must be confirmed before the app opens.");
+          }
+
+          await continueButton.click();
+          await appContent.waitFor(visible);
+
+          await page.reload();
+          await appContent.waitFor(visible);
+          if ((await continueButton.count()) !== 0) {
+            throw new Error("Reloading the same tab must not ask again.");
+          }
+
+          await page.evaluate(() => window.sessionStorage.clear());
+          await page.reload();
+          await switchButton.waitFor(visible);
+          await switchButton.click();
+          await page.getByRole("alert").getByText("완료되지 않았습니다").waitFor(visible);
+          if ((await appContent.count()) !== 0) {
+            throw new Error("Cancelling an account switch must not open the app.");
+          }
+
+          await switchButton.click();
+          await appContent.waitFor(visible);
+          await page.getByText("next@dc.es.kr").waitFor(visible);
+
+          await page.getByRole("button", { name: "로그아웃" }).click();
+          await page
+            .getByRole("button", { name: "학교 Google 계정으로 로그인" })
+            .waitFor(visible);
+          if ((await continueButton.count()) !== 0) {
+            throw new Error("Signing out must forget the remembered account.");
+          }
+        },
+      },
+      {
         name: "teacher",
         activity: "teacher",
         action: async (page) => {

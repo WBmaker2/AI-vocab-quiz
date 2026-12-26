@@ -17,15 +17,50 @@ const firebaseAuthClient = {
 
 // 학교 계정으로 로그인하기 전에는 앱을 마운트하지 않아 데이터 요청도 보내지 않는다.
 export function SchoolAccessGate({ authClient = firebaseAuthClient, children }) {
-  const { loading, user, signingIn, error, signIn, signOut } =
-    useSchoolAccess(authClient);
+  const {
+    loading,
+    user,
+    confirmed,
+    signingIn,
+    error,
+    continueAsUser,
+    signIn,
+    signOut,
+  } = useSchoolAccess(authClient);
 
   // Firebase 설정이 없는 빌드에는 보호할 데이터가 없으며 앱이 설정 안내를 보여 준다.
   if (!authClient.configured) {
     return children;
   }
 
-  if (!user) {
+  if (user && !confirmed && !signingIn) {
+    return (
+      <main className="school-access">
+        <section className="form-card school-access-card">
+          <p className="mode-label">학교 전용</p>
+          <h1>AI 원어민 단어 퀴즈 쇼</h1>
+          <p>이 기기에서 로그인했던 계정입니다. 본인 계정이 맞나요?</p>
+          <p className="school-access-account">
+            {user.displayName ? <strong>{user.displayName}</strong> : null}
+            <span>{user.email}</span>
+          </p>
+          {error ? (
+            <p className="inline-hint warning-hint" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <button type="button" className="primary-button" onClick={continueAsUser}>
+            이 계정으로 계속하기
+          </button>
+          <button type="button" className="ghost-button" onClick={signIn}>
+            다른 계정으로 로그인
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (!confirmed) {
     return (
       <main className="school-access">
         <section className="form-card school-access-card">

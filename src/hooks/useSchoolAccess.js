@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import {
+  clearAccountConfirmation,
+  confirmAccount,
+  isAccountConfirmed,
+} from "../utils/accountConfirmation.js";
+import {
   getSignInErrorMessage,
   isSchoolAccount,
   NOT_SCHOOL_ACCOUNT_MESSAGE,
@@ -8,6 +13,7 @@ import {
 export function useSchoolAccess(authClient) {
   const [loading, setLoading] = useState(authClient.configured);
   const [user, setUser] = useState(null);
+  const [confirmedUid, setConfirmedUid] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,16 +35,33 @@ export function useSchoolAccess(authClient) {
       setUser(nextUser);
       if (nextUser) {
         setError("");
+        if (isAccountConfirmed(nextUser.uid)) {
+          setConfirmedUid(nextUser.uid);
+        }
+        return;
       }
+
+      clearAccountConfirmation();
+      setConfirmedUid("");
     });
   }, [authClient]);
+
+  function confirm(uid) {
+    confirmAccount(uid);
+    setConfirmedUid(uid);
+    setError("");
+  }
 
   async function signIn() {
     setSigningIn(true);
     setError("");
 
     try {
-      await authClient.signIn();
+      // 방금 Google 창에서 고른 계정은 다시 확인하지 않는다.
+      const signedInUser = await authClient.signIn();
+      if (isSchoolAccount(signedInUser)) {
+        confirm(signedInUser.uid);
+      }
     } catch (signInError) {
       setError(getSignInErrorMessage(signInError));
     } finally {
@@ -54,5 +77,14 @@ export function useSchoolAccess(authClient) {
     }
   }
 
-  return { loading, user, signingIn, error, signIn, signOut };
+  return {
+    loading,
+    user,
+    confirmed: Boolean(user) && user.uid === confirmedUid,
+    signingIn,
+    error,
+    continueAsUser: () => confirm(user.uid),
+    signIn,
+    signOut,
+  };
 }

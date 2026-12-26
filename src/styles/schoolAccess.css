@@ -20,6 +20,20 @@
   margin-top: 1rem;
 }
 
+.school-access-card .ghost-button {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.school-access-account {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #c9d6e2;
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 .school-account-bar {
   position: relative;
   z-index: 2;
